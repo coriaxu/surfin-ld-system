@@ -1,6 +1,36 @@
 {
   "sessions": [
     {
+      "id": "j2ehnsku",
+      "date": "2026-11-20",
+      "course": "1 对 1 辅导答疑",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 1,
+      "duration": 1,
+      "note": "秦园春"
+    },
+    {
+      "id": "euehg7i5",
+      "date": "2026-11-19",
+      "course": "1 对 1 辅导答疑",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 1,
+      "duration": 2,
+      "note": "高磊"
+    },
+    {
+      "id": "icaky7a6",
+      "date": "2026-11-19",
+      "course": "1 对 1 辅导答疑",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 1,
+      "duration": 2,
+      "note": "江国浩"
+    },
+    {
       "id": "anutz0xw",
       "date": "2026-11-12",
       "course": "L5 向上汇报",
@@ -981,34 +1011,14 @@
       "note": "跟双双"
     },
     {
-      "id": "j2ehnsku",
-      "date": "2026-11-20",
-      "course": "1 对 1 辅导答疑",
+      "id": "6qwg50tu",
+      "date": "2026-11-24",
+      "course": "L3 你越强AI 越强",
       "project": "AI 赋能训练营第四期",
       "lecturer": "徐浩",
-      "people": 1,
+      "people": 3,
       "duration": 1,
-      "note": "秦园春"
-    },
-    {
-      "id": "euehg7i5",
-      "date": "2026-11-19",
-      "course": "1 对 1 辅导答疑",
-      "project": "AI 赋能训练营第四期",
-      "lecturer": "徐浩",
-      "people": 1,
-      "duration": 2,
-      "note": "高磊"
-    },
-    {
-      "id": "icaky7a6",
-      "date": "2026-11-19",
-      "course": "1 对 1 辅导答疑",
-      "project": "AI 赋能训练营第四期",
-      "lecturer": "徐浩",
-      "people": 1,
-      "duration": 2,
-      "note": "江国浩"
+      "note": ""
     }
   ],
   "budgets": [],
