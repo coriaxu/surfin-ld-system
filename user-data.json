@@ -1917,6 +1917,17 @@
       "collectionState": "collected",
       "category": "news",
       "note": ""
+    },
+    {
+      "id": "hafjbtck",
+      "episode": 128,
+      "date": "2026-11-11",
+      "title": "GitHub年度报告：超四成代码修改由AI发起，提交量是两年前的三倍",
+      "total": 417,
+      "views": 377,
+      "collectionState": "collected",
+      "category": "tool",
+      "note": ""
     }
   ],
   "aiShares": [
