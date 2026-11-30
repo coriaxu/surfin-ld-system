@@ -1019,6 +1019,16 @@
       "people": 3,
       "duration": 1,
       "note": ""
+    },
+    {
+      "id": "oou4lg69",
+      "date": "2026-11-13",
+      "course": "L2AI 工作台",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 4,
+      "duration": 2,
+      "note": ""
     }
   ],
   "budgets": [],
