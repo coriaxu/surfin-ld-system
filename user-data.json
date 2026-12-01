@@ -1029,6 +1029,16 @@
       "people": 4,
       "duration": 2,
       "note": ""
+    },
+    {
+      "id": "i1wgyas2",
+      "date": "2026-12-01",
+      "course": "AI 第一课",
+      "project": "新员工入职培训",
+      "lecturer": "徐浩",
+      "people": 24,
+      "duration": 1,
+      "note": ""
     }
   ],
   "budgets": [],
