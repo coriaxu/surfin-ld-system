@@ -1,6 +1,36 @@
 {
   "sessions": [
     {
+      "id": "j7o9xho9",
+      "date": "2026-12-02",
+      "course": "L3 你越强AI 越强",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 1,
+      "duration": 1,
+      "note": ""
+    },
+    {
+      "id": "i1wgyas2",
+      "date": "2026-12-01",
+      "course": "AI 第一课",
+      "project": "新员工入职培训",
+      "lecturer": "徐浩",
+      "people": 24,
+      "duration": 1,
+      "note": ""
+    },
+    {
+      "id": "6qwg50tu",
+      "date": "2026-11-24",
+      "course": "L3 你越强AI 越强",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 3,
+      "duration": 1,
+      "note": ""
+    },
+    {
       "id": "j2ehnsku",
       "date": "2026-11-20",
       "course": "1 对 1 辅导答疑",
@@ -29,6 +59,16 @@
       "people": 1,
       "duration": 2,
       "note": "江国浩"
+    },
+    {
+      "id": "oou4lg69",
+      "date": "2026-11-13",
+      "course": "L2AI 工作台",
+      "project": "AI 赋能训练营第四期",
+      "lecturer": "徐浩",
+      "people": 4,
+      "duration": 2,
+      "note": ""
     },
     {
       "id": "anutz0xw",
@@ -1009,36 +1049,6 @@
       "people": 1,
       "duration": 2,
       "note": "跟双双"
-    },
-    {
-      "id": "6qwg50tu",
-      "date": "2026-11-24",
-      "course": "L3 你越强AI 越强",
-      "project": "AI 赋能训练营第四期",
-      "lecturer": "徐浩",
-      "people": 3,
-      "duration": 1,
-      "note": ""
-    },
-    {
-      "id": "oou4lg69",
-      "date": "2026-11-13",
-      "course": "L2AI 工作台",
-      "project": "AI 赋能训练营第四期",
-      "lecturer": "徐浩",
-      "people": 4,
-      "duration": 2,
-      "note": ""
-    },
-    {
-      "id": "i1wgyas2",
-      "date": "2026-12-01",
-      "course": "AI 第一课",
-      "project": "新员工入职培训",
-      "lecturer": "徐浩",
-      "people": 24,
-      "duration": 1,
-      "note": ""
     }
   ],
   "budgets": [],
