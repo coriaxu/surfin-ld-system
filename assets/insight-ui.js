@@ -74,8 +74,9 @@
   extraForms.forEach(f=>{const d=f.closest('dialog');if(d)new MutationObserver(()=>{if(d.open)refreshSaveLines();}).observe(d,{attributes:true,attributeFilter:['open']});});
 
   /* ② 首页指标「怎么算」 */
-  const CARDS=[['statSessions','sessions','main'],['statMonthPeople','people','main'],['statHours','hours','main'],['statMonthSpend','spend','main'],
-    ['statYearSessions','sessions','fold'],['statYearPeople','people','fold'],['statYearHours','hours','fold'],['statYearSpend','spend','fold']];
+  const trendWhy=$('trendWhy');
+  trendWhy.addEventListener('click',()=>openWhy(trendWhy.dataset.metric,'main',trendWhy));
+  const CARDS=[['statYearSessions','sessions','fold'],['statYearPeople','people','fold'],['statYearHours','hours','fold'],['statYearSpend','spend','fold']];
   const why=document.createElement('dialog');why.className='why-dialog';why.setAttribute('aria-labelledby','whyTitle');document.body.append(why);
   why.addEventListener('click',e=>{if(e.target===why||e.target.closest('[data-why-close]'))why.close();});
   function aggregateFor(scope){

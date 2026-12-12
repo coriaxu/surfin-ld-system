@@ -31,6 +31,23 @@
     const people=sumKnown(sessions,s=>s.people),hoursTotal=sumKnown(sessions,hours);
     return {sessions,people:people.value,hours:hoursTotal.value,pending:{people:people.pending,hours:hoursTotal.pending}};
   }
+  // 趋势只需要四项合计，不复制课程和项目明细。日期、缺数、开销归属与报告共用规则。
+  function totals(state,p){
+    const {sessions,people,hours,pending}=training(state,p);
+    const {spend}=spending(state,p.months,p.asOf);
+    return {period:p,sessions,people,hours,spend:spend.value,pending:{...pending,spend:spend.pending}};
+  }
+  function trendPoint(state,p){
+    const {sessions,people,hours,spend,pending}=totals(state,p);
+    return {sessions:sessions.length,people,hours,spend,pending};
+  }
+  function trendYear(state,p){
+    return Array.from({length:12},(_,i)=>{
+      const month=p.year+'-'+String(i+1).padStart(2,'0');
+      if(month>p.asOf.slice(0,7))return null;
+      return trendPoint(state,period(p.mode,month,p.asOf));
+    });
+  }
   function aggregate(state,p){
     const within=date=>inPeriod(p,date);
     const newest=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
@@ -44,7 +61,8 @@
     // Clone records so an edit while a PDF renders cannot alter the subsequent XLSX.
     return structuredClone({period:p,sessions,expenses,budgets,stations,shares,finance,people,hours:totalHours,spend:spend.value,budget:budgets.length?budget.value:null,pending:{...pending,spend:spend.pending,budget:budget.pending,stations:stations.filter(s=>D.stationMetric(s).status!=='collected').length,finance:finance.filter(s=>D.financeStatus(s).key==='pending').length,financeReview:finance.filter(s=>D.financeStatus(s).key==='review').length},missingBudgetMonths});
   }
-  const fmt=n=>n===null?'待补':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
+  const numbers=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+  const fmt=n=>n===null?'待补':numbers.format(Number(n));
   const money=n=>n===null?'待补':'¥'+fmt(n);
   const metric=(d,key,currency=false)=>(currency?money:fmt)(d[key])+(d.pending[key]?`（${d.pending[key]} 条待补）`:'');
   const budgetNote=d=>d.budget===null?'尚未设置预算':`${d.missingBudgetMonths.length||d.pending.budget?'已录入预算合计':'预算合计'} ${money(d.budget)}${d.missingBudgetMonths.length?`；${d.missingBudgetMonths.join('、')} 未录入预算`:''}${d.pending.budget?`；${d.pending.budget} 条预算金额待补`:''}`;
@@ -133,5 +151,5 @@
     const show={training:inBrief('includeTraining'),budget:inBrief('includeBudget'),ai:inBrief('includeAI'),finance:inBrief('includeFinance')};
     return {title:d.period.title,range:d.period.range,asOf:d.period.asOf,period:{mode:d.period.mode,year:d.period.year,month:d.period.month,start:d.period.start,end:d.period.end},brief:brief(d,opts.previous||null,show),filename:`Surfin_${d.period.mode==='ytd'?'Annual_YTD':'Monthly'}_${d.period.month}`,overview,sections};
   }
-  return {today,period,previousMonth,comparisonPeriod,spending,training,aggregate,brief,model,fmt,money,metric,budgetNote,hours};
+  return {today,period,previousMonth,comparisonPeriod,spending,training,totals,trendPoint,trendYear,aggregate,brief,model,fmt,money,metric,budgetNote,hours};
 });

@@ -113,7 +113,6 @@
       const siblings=after && !after.matches('.form-footer') ? [after] : [];
       reflow(siblings,()=>{details.open=!details.open;});
       if (details.open) {
-        if (details.matches('.annual-summary')) window.fitHero?.();
         const body=summary.nextElementSibling;
         if (body) fade(body,2);
       }

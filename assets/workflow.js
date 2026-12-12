@@ -35,7 +35,9 @@
     if(info.status==='local')labels.local='已存本机 · 待同步';
     if(info.status==='error')labels.error='同步失败';
     if(info.status==='syncing')labels.syncing='同步中…';
-    const statusLabel=info.status==='snapshot'?`<span class="snapshot-compact">站点快照</span><span class="snapshot-full">${esc(labels.snapshot)}</span>`:esc(labels[info.status] || '已载入');
+    const compact={snapshot:'站点快照',cache:'离线 · 上次数据'}[info.status];
+    const label=esc(labels[info.status] || '已载入');
+    const statusLabel=compact?`<span class="snapshot-compact">${compact}</span><span class="snapshot-full">${label}</span>`:label;
     syncBar.innerHTML=`<span>${statusLabel}</span>${info.lastCloud?`<time title="最近成功同步：${esc(new Date(info.lastCloud).toLocaleString('zh-CN'))}">${new Date(info.lastCloud).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</time>`:''}${info.status==='error'?btn('重试','retry-sync'):''}`;
     syncBar.title=info.status==='snapshot'?LDDataLoad.SNAPSHOT_TITLE:info.error || (info.lastLocal?'本机保存：'+new Date(info.lastLocal).toLocaleString('zh-CN'):'');
     if($('syncLastTime'))$('syncLastTime').textContent=info.lastCloud?new Date(info.lastCloud).toLocaleString('zh-CN'):'尚未成功同步';
@@ -405,43 +407,51 @@
   let reportSnapshot=null,exportSnapshot=null,exporting=false;
   // 当页按月份复用同一次汇总。任何补录、载入或换月都使旧结果失效。
   const periods=new Map();
+  const trendYears=new Map();
   function invalidate(){
     periods.clear();
+    trendYears.clear();
     delete filterState.sessions.sorted;
     delete filterState.sessions.choices;
   }
-  function selected(mode=selection.mode, month=selection.month){
+  function selected(mode=selection.mode, month=selection.month, totalsOnly=false){
     const asOf=today(), key=mode+'/'+month+'/'+asOf;
-    if(!periods.has(key)) periods.set(key,R.aggregate(state,R.period(mode,month,asOf)));
-    return periods.get(key);
+    if(periods.has(key))return periods.get(key);
+    const p=R.period(mode,month,asOf);
+    // 折叠行只显示合计。展开口径或查看图表时再取完整明细。
+    if(totalsOnly)return R.totals(state,p);
+    const snapshot=R.aggregate(state,p);
+    periods.set(key,snapshot);
+    return snapshot;
   }
   function setPeriod(mode,month=selection.month){
     const p=R.period(mode,month), sameMonth=p.month===selection.month;
-    if(sameMonth && p.mode===selection.mode) return;
+    const sameMode=p.mode===selection.mode;
+    if(sameMonth && sameMode) return;
     if(!sameMonth) periods.clear();
+    if(p.year!==Number(selection.month.slice(0,4))) trendYears.clear();
     selection.mode=p.mode;
     selection.month=p.month;
-    renderCurrentPage();
+    renderCurrentPage({periodChanged:true,monthOnly:sameMode && p.mode==='month'});
     if(activePage==='dashboard'){
-      motion.fade($('overviewRange'));
-      motion.fade(overviewExtra,2);
+      motion.fade($('trendRange'));
+      if(p.mode==='ytd'||!sameMode)motion.fade(overviewExtra,2);
     }else motion.fade($(activePage+'Summary'),2);
   }
   window.getDashboardAggregate=(scope='ytd',month)=>selected(scope==='selected'?selection.mode:scope,month);
-  const dashboard=$('page-dashboard'),monthGrid=dashboard.querySelector('.stats-grid'),yearGrid=dashboard.querySelectorAll('.stats-grid')[1];
-  const monthLabel=el('div','section-heading period-heading',`<h2 id="overviewPeriodTitle">本月概览</h2><div class="period-controls"><div class="period-switch" role="group" aria-label="统计范围"><button type="button" data-period="month">月度</button><button type="button" data-period="ytd">年度累计</button></div><label><span id="cutoffLabel">选择月份</span><input aria-label="统计月份" id="overviewMonth" type="month" max="${R.today().slice(0,7)}" value="${selection.month}"></label></div><span id="overviewRange"></span>`);monthGrid.before(monthLabel);
+  const dashboard=$('page-dashboard'),monthGrid=dashboard.querySelector('.trend-focus'),yearGrid=dashboard.querySelector('.stats-grid');
+  const monthLabel=el('div','section-heading period-heading',`<h2 id="overviewPeriodTitle">本月概览</h2><div class="period-controls"><div class="period-switch" role="group" aria-label="统计范围"><button type="button" data-period="month">月度</button><button type="button" data-period="ytd">年度累计</button></div><label><span id="cutoffLabel">选择月份</span><input aria-label="统计月份" id="overviewMonth" type="month" max="${R.today().slice(0,7)}" value="${selection.month}"></label></div><span id="overviewRange"></span><span id="trendRange" aria-hidden="true"></span>`);monthGrid.before(monthLabel);
   monthLabel.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>setPeriod(b.dataset.period)));
   $('overviewMonth').addEventListener('change',e=>{if(e.target.value)setPeriod(selection.mode,e.target.value);else e.target.value=selection.month;});
   const annual=el('details','annual-summary','<summary>查看年度累计</summary>');yearGrid.before(annual);annual.append(yearGrid);
   const overviewExtra=el('div','overview-extra');annual.after(overviewExtra);
-  function stat(id,value,label,description){const node=$(id),next=LDDataLoad.metric(value,window.LDLoadInfo.status);if(window.LDMotion)window.LDMotion.value(node,next);else node.textContent=next;const card=node.closest('.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
+  function stat(id,value,label,description){const node=$(id),next=LDDataLoad.metric(value,window.LDLoadInfo.status);if(window.LDMotion)window.LDMotion.value(node,next);else node.textContent=next;const card=node.closest('.trend-choice,.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
   renderStats=function(){
-    const main=selected(),fold=selected(selection.mode==='ytd'?'month':'ytd'),p=main.period;selection.month=p.month;
-    const prefix=selection.mode==='ytd'?'年度累计':p.ongoing?'本月':`${Number(p.month.slice(5))} 月`;
-    stat('statSessions',main.sessions.length,prefix+'培训场次',main.sessions.length?'最近：'+main.sessions[0].course:'暂无培训记录');
-    stat('statHours',R.fmt(main.hours),prefix+'总人时',main.pending.hours?`${main.pending.hours} 条待补 · 已知人时合计`:'人数 × 时长');
-    stat('statMonthPeople',R.fmt(main.people),prefix+'参训人次',main.pending.people?`${main.pending.people} 条人数待补`:'参加人次合计');
-    stat('statMonthSpend',R.money(main.spend),prefix+'项目支出',spendDescription(main.pending.spend));
+    const main=selected(),fold=selected(selection.mode==='ytd'?'month':'ytd',main.period.month,true),p=main.period;selection.month=p.month;
+    stat('statSessions',main.sessions.length,'培训场次',main.sessions.length?'最近：'+main.sessions[0].course:'暂无培训记录');
+    stat('statHours',R.fmt(main.hours),'总人时',main.pending.hours?`${main.pending.hours} 条待补 · 已知人时合计`:'每场人数 × 时长，再逐场相加');
+    stat('statMonthPeople',R.fmt(main.people),'参训人次',main.pending.people?`${main.pending.people} 条人数待补`:'同一人参加 3 场，计 3 人次');
+    stat('statMonthSpend',R.money(main.spend),'项目支出',spendDescription(main.pending.spend));
     const foldPrefix=selection.mode==='ytd'?`${Number(p.month.slice(5))} 月`:`${p.year} 年累计`;
     for(const [id,value,label,key] of [['statYearSessions',fold.sessions.length,'培训场次',null],['statYearPeople',R.fmt(fold.people),'参训人次','people'],['statYearHours',R.fmt(fold.hours),'总人时','hours'],['statYearSpend',R.money(fold.spend),'项目支出','spend']])stat(id,value,foldPrefix+label,key==='spend'?spendDescription(fold.pending.spend):key&&fold.pending[key]?`${fold.pending[key]} 条待补`:fold.period.range);
     $('overviewPeriodTitle').textContent=selection.mode==='ytd'?'年度累计':p.ongoing?'本月概览':'月度概览';
@@ -507,7 +517,7 @@
     const fourth=list.find(p=>p.name===trainingProjectName('AI 赋能第四期'));
     if(fourth)fourth.status='项目持续进行';
     else list.push({name:trainingProjectName('AI 赋能第四期'),unit:'场',records:[],status:'筹备中',note:'尚无培训记录'});
-    list.forEach(p=>{p.latest=[...p.records].filter(r=>r.date).sort(byDateDesc)[0];});
+    list.forEach(p=>{p.latest=p.records.reduce((latest,r)=>r.date&&(!latest||r.date>latest.date)?r:latest,undefined);});
     // 开小灶按期开展：已过日期的本期退出首页，历史记录仍可在项目与台账中查看。
     const cafe=list.find(p=>p.name==='咖啡开小灶');
     if(cafe?.latest){
@@ -646,13 +656,37 @@
       else renderShareChart();
     }
   };
+  function renderTrends(){
+    const current=selected(),p=current.period,compare=R.comparisonPeriod(p);
+    const key=p.year+'/'+p.mode+'/'+p.asOf;
+    if(!loadUnavailable()&&!trendYears.has(key))trendYears.set(key,R.trendYear(state,p));
+    window.renderHero({
+      current,compare,
+      previous:compare&&!loadUnavailable()?R.trendPoint(state,compare):null,
+      series:loadUnavailable()?null:trendYears.get(key),
+      selectMonth:month=>setPeriod(selection.mode,month)
+    });
+  }
   // 只为眼前这一页生成内容，离开再回来时从台账重新计算。
-  window.renderCurrentPage=function(){
+  // 换月份时只刷新看得见的图。屏幕下方的图在进入视口时直接用最后选定的月份。
+  let chartsVisible=true,chartsPending=false;
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(([entry])=>{
+      chartsVisible=entry.isIntersecting;
+      if(chartsVisible && chartsPending && activePage==='dashboard') {
+        chartsPending=false;
+        renderVisibleCharts();
+      }
+    }).observe(dashboard.querySelector('.charts-grid'));
+  }
+  window.renderCurrentPage=function({periodChanged=false,monthOnly=false}={}){
     switch(activePage){
       case 'dashboard':
         renderStats();
-        renderOverview();
-        window.renderHero?.();
+        if(!monthOnly)renderOverview();
+        renderTrends();
+        chartsPending=periodChanged && !chartsVisible;
+        if(chartsPending)return;
         break;
       case 'monthly': case 'annual':renderMonthly();break;
       case 'training':renderSessions();break;

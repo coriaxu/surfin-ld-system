@@ -1,0 +1,206 @@
+/* 工作总览。标题、期间和趋势共用同一张底色。 */
+body[data-page="dashboard"] .topbar::before { border-bottom-color:transparent; }
+body[data-page="dashboard"] .page-title { font-size:23px; font-weight:650; letter-spacing:-.025em; }
+body[data-page="dashboard"] .save-status { margin-left:0; }
+body[data-page="dashboard"] .topbar-actions { margin-left:auto; }
+body[data-page="dashboard"] #mainContent { padding-top:14px; }
+@media (min-width:1025px) {
+  body[data-page="dashboard"] .topbar { padding-inline:max(32px,calc((100vw - var(--mz-sb) - 1440px)/2 + 32px)); }
+}
+.period-heading { margin-bottom:26px; }
+#overviewPeriodTitle, #overviewRange, #cutoffLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.period-controls .period-switch { height:36px; border-radius:10px; }
+.period-switch button { height:30px; padding:0 15px; border-radius:7px; line-height:1; }
+.period-switch button.active { color:var(--mz-accent-ink); font-weight:600; }
+.period-controls .mz-month-btn { justify-content:center; padding-inline:10px; gap:8px; min-width:0; font:600 13.5px/1 var(--font-num); color:var(--mz-ink-2); background:transparent; border:0; }
+.period-controls .mz-month-btn svg { order:-1; color:inherit; }
+.period-controls .mz-month-btn::after { content:""; width:6px; height:6px; margin:-3px 2px 0 3px; border:solid var(--mz-ink-3); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+.period-controls .mz-month-btn[aria-expanded=true]::after { transform:translateY(3px) rotate(225deg); }
+#trendRange { display:flex; align-items:center; white-space:nowrap; font:400 13px/1.5 var(--font-num); color:var(--mz-ink-3); font-variant-numeric:tabular-nums; }
+#trendRange span { display:inline-flex; align-items:center; }
+#trendRange span::before { content:""; height:14px; width:1px; margin:0 12px; background:var(--mz-line); }
+@media (min-width:768px) {
+  body[data-page="dashboard"] .topbar-actions > [onclick*="openMonthlyReportModal"] { min-width:104px; }
+  .period-controls .mz-month-btn { width:148px; }
+}
+
+/* 选中底色只移动一次，按钮始终留在原来的位置。 */
+.trend-focus { display:grid; grid-template-columns: minmax(246px,30fr) minmax(0,67fr); gap:clamp(20px,2.6vw,42px); margin-bottom:24px; }
+.trend-focus button { appearance:none; font-family:var(--font-sans); color:inherit; border:0; background:transparent; padding:0; min-width:0; cursor:pointer; }
+.trend-focus svg { display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
+.trend-focus, .trend-choice { --tone:var(--mz-brand); --tone-text:color-mix(in srgb,var(--tone) 66%,var(--mz-ink)); }
+:is(.trend-focus,.trend-choice)[data-metric=hours] { --tone:var(--mz-series-2); --i:1; }
+:is(.trend-focus,.trend-choice)[data-metric=people] { --tone:var(--mz-series-3); --i:2; }
+:is(.trend-focus,.trend-choice)[data-metric=spend] { --tone:var(--mz-series-4); --i:3; }
+.trend-metrics { --gap:8px; display:grid; position:relative; gap:var(--gap); grid-template-rows:repeat(4,minmax(0,1fr)); }
+.trend-metrics::before {
+  content:""; position:absolute; pointer-events:none; width:100%; height:calc((100% - 3 * var(--gap))/4); border-radius:14px;
+  background:color-mix(in srgb,var(--tone) 10%,var(--mz-surface)); transform:translateY(calc(var(--i,0) * (100% + var(--gap))));
+}
+.trend-focus .trend-choice { position:relative; display:flex; align-items:center; gap:11px; min-height:52px; padding:8px 16px 8px 12px; border-radius:14px; color:var(--mz-ink-2); }
+.trend-choice::after { content:""; width:5px; height:5px; border:solid var(--mz-ink-faint); border-width:1.5px 1.5px 0 0; transform:rotate(45deg); margin-right:2px; flex:none; }
+.trend-icon { width:32px; height:32px; flex:none; display:grid; place-items:center; border-radius:10px; color:color-mix(in srgb,var(--tone) 80%,var(--mz-ink)); background:color-mix(in srgb,var(--tone) 9%,transparent); }
+.trend-choice .stat-label { font:500 14px/1.4 var(--font-sans); color:inherit; white-space:nowrap; letter-spacing:0; }
+.trend-choice .stat-value { margin:0 0 0 auto; font:550 21px/1.2 var(--font-num); color:var(--mz-ink); letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.trend-choice.wide-value .stat-value { font-size:17px; }
+@media (min-width:768px) {
+  .trend-choice.wide-value.has-pending .stat-label::after { content:"待补"; display:block; text-align:left; }
+  .trend-choice.wide-value.has-pending::after { display:none; }
+}
+.trend-choice .stat-desc { display:none; }
+.trend-choice[aria-pressed=true] :is(.stat-label,.stat-value) { color:var(--tone-text); font-weight:620; }
+.trend-choice[aria-pressed=true] .trend-icon { background:color-mix(in srgb,var(--tone) 90%,var(--mz-ink)); color:var(--mz-surface); }
+.trend-choice[aria-pressed=true]::after { border-color:var(--tone); }
+.trend-choice.has-pending .stat-label::after { content:" · 待补"; color:var(--mz-review-ink); font-size:11px; }
+
+/* 同一组柱持续存在，切换时保留月份与基线的位置。 */
+.trend-panel { --inset:clamp(18px,1.85vw,30px); min-width:0; display:flex; flex-direction:column; padding:19px var(--inset) 10px; border-radius:18px; background:color-mix(in srgb,var(--tone) 4.6%,var(--mz-surface)); color:var(--mz-ink); }
+.is-dark .trend-panel { background:color-mix(in srgb,var(--tone) 7%,var(--mz-surface)); }
+.trend-head, .trend-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.trend-readout { min-width:0; }
+.trend-number { display:flex; align-items:baseline; gap:6px; min-height:44px; }
+#trendValue { font:525 39px/1.1 var(--font-num); font-variant-numeric:tabular-nums; letter-spacing:-.045em; overflow-wrap:anywhere; }
+#trendValue.long-amount { font-size:30px; }
+#trendUnit { font-size:14px; color:var(--mz-ink-2); flex:none; }
+#trendChange { display:block; font:450 13px/1.6 var(--font-num); color:var(--mz-ink-2); margin-top:3px; }
+#trendChange strong { font-weight:650; margin-right:7px; color:var(--mz-ink); }
+.trend-context { text-align:right; flex:none; }
+#trendTitle { font:600 14px/1.5 var(--font-sans); color:var(--mz-ink-2); }
+#trendPeriod, .trend-foot { font:400 12.5px/1.5 var(--font-num); color:var(--mz-ink-3); }
+#trendPeriod { display:block; margin-top:4px; }
+#trendMonths { --cap:31px; --axis:26px; container-type:inline-size; display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); position:relative; flex:1; min-height:clamp(140px,11.7vw,182px); margin:4px calc(-.45 * var(--inset)) 0; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; }
+.trend-focus .trend-month { position:relative; border-radius:6px; color:var(--mz-ink-3); touch-action:inherit; }
+.trend-month:disabled { color:var(--mz-ink-faint); cursor:default; }
+.trend-track { position:absolute; inset:var(--cap) 0 var(--axis); width:min(59%,42px); margin:auto; overflow:hidden; pointer-events:none; }
+.trend-bar { position:absolute; inset:0; background:color-mix(in srgb,var(--tone) 30%,var(--mz-surface)); border-radius:6px 6px 1px 1px; transform:translateY(calc(100% - var(--level))); }
+.trend-tick { position:absolute; inset:auto 0 0; pointer-events:none; font:450 12px/20px var(--font-num); }
+.trend-month[aria-pressed=true] .trend-bar { background:var(--tone); }
+.trend-month .trend-tick::before { content:""; opacity:0; position:absolute; z-index:-1; inset:0; max-width:34px; margin:auto; border-radius:6px; background:color-mix(in srgb,var(--tone) 12%,transparent); }
+.trend-month .trend-tick { isolation:isolate; }
+.trend-month[aria-pressed=true] .trend-tick::before { opacity:1; }
+.is-dark .trend-month:not([aria-pressed=true],.previewing) .trend-bar { background:color-mix(in srgb,var(--tone) 40%,var(--mz-surface)); }
+.trend-month:is([aria-pressed=true],.previewing) .trend-tick { color:var(--tone-text); font-weight:700; }
+.trend-month.previewing:not([aria-pressed=true]) .trend-bar { background:color-mix(in srgb,var(--tone) 62%,var(--mz-surface)); }
+.trend-month[data-status=value] .trend-bar { transform:translateY(calc(100% - max(4px,var(--level)))); }
+.trend-month[data-status=zero] .trend-bar { transform:translateY(calc(100% - 2px)) scaleX(.6); border-radius:0; }
+.trend-month[data-status=unknown] .trend-track::after { content:"?"; position:absolute; inset:auto 0 0; color:var(--mz-review-ink); font:600 13px var(--font-num); }
+#trendPeriod.partial::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--tone); margin-right:6px; vertical-align:middle; }
+/* 浮标与横轴共用坐标，在年初、年末也保持在图内。 */
+.trend-peak, .trend-tip {
+  position:absolute; left:0; pointer-events:none; width:max-content; max-width:100%;
+  transform:translateX(clamp(0px,calc((var(--column) + .5) * 100cqw / 12 - 50%),calc(100cqw - 100%)));
+}
+.trend-peak { top:8px; font:500 12px/18px var(--font-num); color:var(--mz-ink-3); }
+#trendMonths:has(.previewing) .trend-peak { visibility:hidden; }
+.trend-tip {
+  top:0;
+  padding:4px 10px; background:var(--mz-ink); color:var(--mz-surface); border-radius:7px;
+  font:500 12px/1.5 var(--font-num); overflow-wrap:anywhere; box-shadow:var(--shadow-card);
+}
+.trend-foot { margin-top:6px; }
+#trendNote { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:16px; overflow-wrap:anywhere; }
+#trendWhy { display:inline-flex; align-items:center; gap:2px; min-height:32px; font-size:12px; color:var(--mz-ink-2); flex:none; }
+#trendWhy svg { width:14px; height:14px; }
+#trendWhy:disabled { visibility:hidden; }
+/* 折叠摘要沿用四项指标的顺序。小屏给长金额和统计日期各留一行。 */
+.annual-summary { container-type:inline-size; }
+.annual-summary .stat-value { font-size:clamp(19px,2cqw,26px); overflow-wrap:anywhere; }
+.annual-summary .stat-desc { white-space:normal; }
+@container (max-width:980px) {
+  .annual-summary .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (max-width:510px) {
+  .annual-summary .stats-grid { grid-template-columns:1fr; gap:8px; padding:10px; }
+  body #page-dashboard .annual-summary .stat-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 6px; padding:10px 12px; }
+  .annual-summary .stat-value { margin-top:2px; }
+  .annual-summary .stat-desc { grid-column:1/-1; }
+  body #page-dashboard .annual-summary .metric-why { grid-area:1/2/3/3; align-self:center; min-height:36px; margin:0; }
+}
+@media (hover:hover) {
+  .period-switch button:hover, #trendWhy:hover { color:var(--mz-accent-ink); }
+  .period-controls .mz-month-btn:hover { background:var(--mz-sunken); }
+  .trend-choice[aria-pressed=false]:hover { background:color-mix(in srgb,var(--tone) 5%,transparent); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .period-controls .mz-month-btn::after { transition:transform var(--change); }
+  .trend-month .trend-tick::before { transition:opacity var(--feedback); }
+  .trend-metrics::before, .trend-bar { transition:transform var(--travel),background-color var(--change); }
+  .trend-panel, .trend-choice, .trend-tick, .trend-choice .stat-value { transition:color var(--feedback),background-color var(--change); }
+  .trend-icon { transition:scale var(--feedback),color var(--change),background-color var(--change); }
+  .trend-choice:active .trend-icon { scale:.93; }
+}
+@media (min-width:768px) and (max-width:1150px) {
+  .trend-choice.wide-value .stat-value { font-size:15px; }
+  .trend-choice.has-pending .stat-label::after { content:"待补"; display:block; text-align:left; }
+  .trend-choice.wide-value::after { display:none; }
+  .trend-focus .trend-choice { padding-inline:10px; gap:8px; }
+  .trend-choice .stat-label { font-size:13px; }
+}
+@media (max-width:767px) {
+  body[data-page="dashboard"] .page-title { font-size:18px; }
+  body[data-page="dashboard"] #mainContent { padding-top:10px; }
+  .period-heading { gap:9px; margin-bottom:17px; }
+  .period-controls { width:100%; justify-content:space-between; flex-wrap:nowrap; }
+  .period-switch button { padding-inline:11px; }
+  .period-controls .mz-month-btn { padding-inline:3px; font-size:13px; }
+  #trendRange { font-size:12px; }
+  #trendRange span::before { margin:0 9px; }
+  .trend-focus { grid-template-columns:minmax(0,1fr); gap:16px; margin-bottom:18px; }
+  .trend-metrics { --gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+  .trend-metrics::before { width:calc((100% - var(--gap))/2); height:calc((100% - var(--gap))/2); transform:translate(calc(var(--x,0) * (100% + var(--gap))),calc(var(--y,0) * (100% + var(--gap)))); }
+  .trend-focus:is([data-metric=hours],[data-metric=spend]) { --x:1; }
+  .trend-focus:is([data-metric=people],[data-metric=spend]) { --y:1; }
+  .trend-focus .trend-choice { flex-wrap:wrap; justify-content:flex-start; min-height:72px; padding:10px 12px; gap:6px; }
+  .trend-choice::after { display:none; }
+  .trend-choice .trend-icon, .trend-choice[aria-pressed=true] .trend-icon { color:var(--tone-text); width:17px; height:17px; background:transparent; }
+  .trend-icon svg { width:17px; height:17px; }
+  .trend-choice .stat-label { font-size:13px; }
+  .trend-choice .stat-value { width:100%; text-align:left; font-size:23px; }
+  .trend-panel { --inset:16px; border-radius:16px; padding-block:16px 6px; }
+  .trend-number { gap:4px; min-height:36px; }
+  #trendValue { font-size:31px; }
+  #trendValue.long-amount { font-size:23px; }
+  #trendUnit, #trendTitle { font-size:13px; }
+  #trendChange, #trendPeriod, .trend-foot { font-size:12px; }
+  #trendMonths { margin-inline:-6px; min-height:149px; }
+  .trend-track { width:64%; }
+  .trend-bar { border-radius:4px 4px 0 0; }
+  .trend-tick { font-size:12px; }
+  .trend-month .trend-tick::before { max-width:min(92%,30px); }
+  .trend-foot { margin-top:3px; }
+  #trendWhy { min-height:36px; }
+}
+@media (max-width:460px) {
+  .trend-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+  .trend-readout, .trend-context { display:contents; }
+  #trendTitle, #trendPeriod { grid-area:1/2; }
+  #trendTitle { align-self:start; margin-top:-2px; }
+  #trendPeriod { align-self:end; margin-bottom:-2px; }
+  #trendChange { grid-column:1/-1; margin-top:0; }
+}
+@media (max-width:640px) {
+  body[data-page="dashboard"] .topbar { padding:0 12px 0 8px; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:25px 16px; align-content:center; gap:1px 6px; }
+  body[data-page="dashboard"] .topbar-open-btn { position:relative; top:9px; }
+  body[data-page="dashboard"] .save-status { margin-left:41px; grid-area:2/1; min-height:0; white-space:nowrap; }
+  body[data-page="dashboard"] .topbar-actions { grid-row:1/-1; grid-column:2; }
+}
+@media (min-width:360px) and (max-width:640px) {
+  body[data-page="dashboard"] .topbar-actions>.btn { display:inline-flex !important; padding-inline:8px; height:32px; font-size:12px; min-width:70px; }
+  body[data-page="dashboard"] .topbar-actions>.btn svg, body[data-page="dashboard"] .tools-panel .mobile-only { display:none !important; }
+  body[data-page="dashboard"] .workbench-tools>summary { height:32px !important; padding:0 8px !important; font-size:0; gap:0; }
+}
+@media (max-width:360px) {
+  .period-switch button { padding-inline:8px; font-size:12px; }
+  .period-controls .mz-month-btn { gap:6px; font-size:12px; }
+  .trend-focus .trend-choice { padding-inline:8px; }
+  .trend-choice .stat-label { font-size:12px; }
+  .trend-choice.wide-value .stat-value { font-size:15px; }
+  .trend-panel { --inset:12px; }
+  .trend-head { gap:5px; }
+  #trendValue.long-amount { font-size:20px; }
+}
+@media (forced-colors:active) {
+  .trend-choice[aria-pressed=true] { outline:2px solid Highlight; }
+  .trend-bar { forced-color-adjust:none; background:CanvasText; }
+  .trend-month[aria-pressed=true] .trend-bar { background:Highlight; }
+}

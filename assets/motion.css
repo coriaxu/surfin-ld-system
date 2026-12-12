@@ -122,26 +122,7 @@ input[type=checkbox] { accent-color:var(--mz-brand); }
   body :is(.btn,.fin-btn,.auth-btn,.quick-add-trigger):active,body :is(.case-card,.assess-year-card,.assess-manager-card):hover { transform:none !important; }
 }
 
-/* 切换期间、等待数据、趋势缺月时保持同一阅读基线。 */
-#page-dashboard > .stats-grid .stat-value { width:100%; min-width:0; min-height:1.08em; font-variant-numeric:tabular-nums; }
-#page-dashboard > .stats-grid .stat-desc { min-height:1.6em; }
-#page-dashboard > .stats-grid .mz-spark-cap { min-height:1.4em; }
-#page-dashboard > .stats-grid .empty-spark { display:flex; align-items:center; font:400 12px/1.4 var(--font-sans); color:var(--mz-ink-3); }
-#page-dashboard > .stats-grid .mz-delta { align-self:flex-start; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-html:is([data-data-load=loading],[data-data-load=failed]) #page-dashboard > .stats-grid .stat-value { margin-bottom:29px; }
-#page-dashboard .period-heading #overviewRange { line-height:1.5; }
 .table-wrap { scroll-margin-block-start:calc(var(--topbar-h) + 12px); }
-@media(max-width:640px) {
-  #page-dashboard .period-heading #overviewRange { min-height:3em; white-space:pre-line; word-break:keep-all; }
-  #page-dashboard > .stats-grid .stat-desc { min-height:3.2em; }
-  #page-dashboard > .stats-grid .mz-delta { white-space:normal; line-height:1.55; }
-  #page-dashboard > .stats-grid .stat-label { font-size:12px; gap:5px; }
-}
-@media(max-width:359px) {
-  body #page-dashboard > .stats-grid .stat-card { padding-inline:10px; }
-  #page-dashboard .period-switch button { padding:0 9px; }
-  #page-dashboard .mz-month-btn { padding:0 8px; gap:4px; }
-}
 
 /* 弹层始终高于手机底栏，确认高于编辑，提示不截获点击。 */
 .modal-overlay { z-index:1150; }

@@ -6169,13 +6169,14 @@ tr:hover td.empty-cell {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-600.css">
   <link rel="stylesheet" href="assets/workbench.css?v=1212-motion">
   <link rel="stylesheet" href="assets/tokens.css?v=1212-motion">
-  <link rel="stylesheet" href="assets/workflow.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/workflow.css?v=1212-motion-focus">
   <link rel="stylesheet" href="assets/training-view.css?v=20261030-ai">
-  <link rel="stylesheet" href="assets/mingzhang.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/mingzhang.css?v=1212-motion-focus">
   <link rel="stylesheet" href="assets/insight.css?v=1212-motion">
-  <link rel="stylesheet" href="assets/motion.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/motion.css?v=1212-motion-focus">
+  <link rel="stylesheet" href="assets/hero.css?v=1212-focus">
   <script src="assets/ld-domain.js?v=20261030-ai-1110-1212"></script>
-  <script src="assets/ld-report.js?v=20261029-brief-1121-1212-motion"></script>
+  <script src="assets/ld-report.js?v=20261029-brief-1121-1212-motion-focus"></script>
   <script src="assets/ld-insight.js?v=20261030-insight-1110b-motion"></script>
   <script src="assets/closeout-reports.js?v=20261014-closeout2"></script>
   <script src="assets/okr.js?v=20261029-okr10"></script>
@@ -6321,120 +6322,70 @@ tr:hover td.empty-cell {
     <main id="mainContent">
       <!-- 培训大屏 -->
       <div class="page active" id="page-dashboard">
-        <section class="stats-grid">
-          <div class="stat-card blue">
-            <div class="stat-header">
-              <span class="stat-label">本月培训场次</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statSessions">0</div>
-            <div class="stat-desc" id="statUpcoming">最近培训：-</div>
+        <section class="trend-focus" aria-labelledby="overviewPeriodTitle" data-metric="sessions">
+          <div class="trend-metrics" role="group" aria-label="选择趋势指标">
+            <button type="button" class="trend-choice" data-metric="sessions" aria-pressed="true" aria-controls="trendPanel">
+              <span class="trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="12.2" rx="2"/><path d="M12 16.6v3.8M8 20.4h8M7.6 12l3.1-3 2.7 2.2 3.1-3.1"/></svg></span>
+              <span class="stat-label">培训场次</span><span class="stat-value" id="statSessions">—</span>
+              <span class="stat-desc" hidden></span>
+            </button>
+            <button type="button" class="trend-choice" data-metric="hours" aria-pressed="false" aria-controls="trendPanel">
+              <span class="trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><path d="M12 6.6V12l3.8 2.3"/></svg></span>
+              <span class="stat-label">总人时</span><span class="stat-value" id="statHours">—</span>
+              <span class="stat-desc" hidden></span>
+            </button>
+            <button type="button" class="trend-choice" data-metric="people" aria-pressed="false" aria-controls="trendPanel">
+              <span class="trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.3" r="3.5"/><path d="M2.5 19.5v-1c0-2.4 2.6-4.2 6.5-4.2s6.5 1.8 6.5 4.2v1M15.6 5.2c3.5.8 3.5 5.3 0 6.1M17.8 14.4c2.2.7 3.7 2.2 3.7 4.6"/></svg></span>
+              <span class="stat-label">参训人次</span><span class="stat-value" id="statMonthPeople">—</span>
+              <span class="stat-desc" hidden></span>
+            </button>
+            <button type="button" class="trend-choice" data-metric="spend" aria-pressed="false" aria-controls="trendPanel">
+              <span class="trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 9V7.8A1.8 1.8 0 0 0 18.7 6H5a2 2 0 0 1-.3-4l10.7-1v5M3 4v13.3A2.7 2.7 0 0 0 5.7 20h13a1.8 1.8 0 0 0 1.8-1.8V16" transform="translate(0 1)"/><rect x="14.3" y="11" width="7.2" height="5.2" rx="1.7"/><path d="M17.2 13.6h.2"/></svg></span>
+              <span class="stat-label">项目支出</span><span class="stat-value" id="statMonthSpend">—</span>
+              <span class="stat-desc" hidden></span>
+            </button>
           </div>
-          <div class="stat-card green">
-            <div class="stat-header">
-              <span class="stat-label">本月总人时</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
+          <div class="trend-panel" id="trendPanel" role="region" aria-labelledby="trendTitle">
+            <div class="trend-head">
+              <div class="trend-readout" aria-live="polite" aria-atomic="true">
+                <div class="trend-number"><strong id="trendValue">—</strong><span id="trendUnit"></span></div>
+                <span id="trendChange"></span>
+              </div>
+              <div class="trend-context">
+                <h2 id="trendTitle">每月培训场次</h2>
+                <span id="trendPeriod"></span>
               </div>
             </div>
-            <div class="stat-value" id="statHours">0</div>
-            <div class="stat-desc">人数 × 时长</div>
-          </div>
-          <div class="stat-card orange">
-            <div class="stat-header">
-              <span class="stat-label">本月参训人次</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
+            <div id="trendMonths" role="group" aria-label="按月查看，左右方向键切换月份"></div>
+            <div class="trend-foot">
+              <span id="trendNote"></span>
+              <button class="metric-why" id="trendWhy" type="button" aria-haspopup="dialog" disabled>怎么算<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
             </div>
-            <div class="stat-value" id="statMonthPeople">0</div>
-            <div class="stat-desc">参加人次合计</div>
-          </div>
-          <div class="stat-card red">
-            <div class="stat-header">
-              <span class="stat-label">本月所有项目支出</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="12" y1="1" x2="12" y2="23" />
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statMonthSpend">¥0</div>
-            <div class="stat-desc">含常规与专项</div>
           </div>
         </section>
 
         <section class="stats-grid">
-          <div class="stat-card indigo">
-            <div class="stat-header">
-              <span class="stat-label">2026 年培训场次</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statYearSessions">0</div>
-            <div class="stat-desc">全年累计</div>
+          <div class="stat-card">
+            <div class="stat-header"><span class="stat-label">培训场次</span></div>
+            <div class="stat-value" id="statYearSessions">—</div>
+            <div class="stat-desc"></div>
           </div>
-          <div class="stat-card teal">
-            <div class="stat-header">
-              <span class="stat-label">2026 年参训人次</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statYearPeople">0</div>
-            <div class="stat-desc">参训人次累计</div>
+          <div class="stat-card">
+            <div class="stat-header"><span class="stat-label">总人时</span></div>
+            <div class="stat-value" id="statYearHours">—</div>
+            <div class="stat-desc"></div>
           </div>
-          <div class="stat-card gold">
-            <div class="stat-header">
-              <span class="stat-label">2026 年总人时</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statYearHours">0</div>
-            <div class="stat-desc">人数 × 时长</div>
+          <div class="stat-card">
+            <div class="stat-header"><span class="stat-label">参训人次</span></div>
+            <div class="stat-value" id="statYearPeople">—</div>
+            <div class="stat-desc"></div>
           </div>
-          <div class="stat-card rose">
-            <div class="stat-header">
-              <span class="stat-label">2026 年项目支出</span>
-              <div class="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="12" y1="1" x2="12" y2="23" />
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-              </div>
-            </div>
-            <div class="stat-value" id="statYearSpend">¥0</div>
-            <div class="stat-desc">含常规与专项</div>
+          <div class="stat-card">
+            <div class="stat-header"><span class="stat-label">项目支出</span></div>
+            <div class="stat-value" id="statYearSpend">—</div>
+            <div class="stat-desc"></div>
           </div>
         </section>
-
 
         <section class="charts-grid">
           <div class="card">
@@ -10177,13 +10128,13 @@ tr:hover td.empty-cell {
     })();
 
   </script>
-  <script src="assets/motion.js?v=1212-motion"></script>
+  <script src="assets/motion.js?v=1212-motion-focus"></script>
   <script src="assets/workbench.js?v=1212-motion"></script>
   <script src="assets/report-export.js?v=20261029-brief-1121-1212"></script>
   <script src="assets/training-view.js?v=20261029-tv2-motion"></script>
-  <script src="assets/hero.js?v=1212-motion"></script>
-  <script src="assets/workflow.js?v=20261030-ai-1212-motion"></script>
-  <script src="assets/insight-ui.js?v=1212-motion"></script>
+  <script src="assets/hero.js?v=1212-motion-focus"></script>
+  <script src="assets/workflow.js?v=20261030-ai-1212-motion-focus"></script>
+  <script src="assets/insight-ui.js?v=1212-motion-focus"></script>
   <script src="assets/mingzhang.js?v=1212-motion"></script>
   <script src="assets/monthpicker.js?v=1212-motion"></script>
 </body>
