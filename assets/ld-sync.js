@@ -16,7 +16,16 @@
     function save() {
       const snapshot=JSON.stringify(getState());
       if (snapshot === lastSnapshot) {emit();return;}
-      try{storage.setItem(key,snapshot);meta.dirty=true;meta.lastLocal=new Date().toISOString();persistMeta();lastSnapshot=snapshot;}catch(err){status='save-error';error='本机保存失败，请导出备份并检查浏览器存储空间';emit();throw new Error(error,{cause:err});}
+      // 先写同步标记，避免台账已落盘却因标记写入失败而向界面报告「未保存」。
+      const next={...meta,dirty:true,lastLocal:new Date().toISOString()};
+      try{
+        storage.setItem(metaKey,JSON.stringify(next));
+        try{storage.setItem(key,snapshot)}catch(err){persistMeta();throw err}
+        meta=next;lastSnapshot=snapshot;
+      }catch(err){
+        status='save-error';error='本机保存失败，请导出备份并检查浏览器存储空间';
+        emit();throw new Error(error,{cause:err});
+      }
       status='local';error='';emit();schedule();
     }
     function schedule() {

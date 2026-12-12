@@ -85,7 +85,8 @@
     }
     const raw=point?.[key];
     const value=!point?'—':raw===null?'待补':key==='spend'?R.money(raw):R.fmt(raw);
-    window.LDMotion.value($('trendValue'),value);
+    if(focus.hidden)$('trendValue').textContent=value;
+    else window.LDMotion.value($('trendValue'),value);
     $('trendValue').classList.toggle('long-amount',value.length>7);
     $('trendUnit').textContent=key==='spend'||raw==null?'':units[key];
     $('trendChange').replaceChildren(comparison(key,raw,point));

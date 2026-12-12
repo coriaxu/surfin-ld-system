@@ -223,11 +223,6 @@ summary::-webkit-details-marker { display:none; }
 .toast.error .toast-icon { background:#C4564D; }
 .toast .toast-icon svg { width:12px; height:12px; }
 
-/* ---------- Page · dashboard charts ---------- */
-.charts-grid { gap:16px; margin-bottom:24px; }
-.chart-area { height:236px; padding-top:4px; }
-#mainContent .charts-grid .card-body { padding:16px 20px 18px; }
-
 /* ---------- Page · AI 内容 ---------- */
 #panel-station>.card, #panel-share>.card { margin-bottom:20px; }
 .ai-kanban-card, .ai-chart-card { padding:0; gap:0; min-height:0; border:1px solid var(--border-light); border-radius:var(--radius-xl); box-shadow:var(--shadow-xs); }

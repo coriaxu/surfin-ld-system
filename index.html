@@ -1969,42 +1969,6 @@ tr:hover td.empty-cell {
 
 
 /* ============================================================
- * 2. 培训大屏 — 图表网格
- * ============================================================ */
-.charts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-5);
-  margin-bottom: var(--sp-6);
-}
-@media (max-width: 1280px) {
-  .charts-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 900px) {
-  .charts-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* chart-area —— 大屏 dashboard 专用图表容器
-   保持透明背景让 Chart.js 自渲染，仅控制尺寸 / padding */
-.chart-area {
-  position: relative;
-  height: 220px;
-  padding: var(--sp-3) 0 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-}
-.chart-area canvas {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-
-/* ============================================================
  * 3. 培训数据 #page-training
  * ============================================================
  * 此模块结构 = card + form-grid + table-wrap + table
@@ -2375,13 +2339,6 @@ tr:hover td.empty-cell {
   .stat-icon svg {
     width: 12px;
     height: 12px;
-  }
-  .charts-grid {
-    grid-template-columns: 1fr;
-    gap: var(--sp-3);
-  }
-  .chart-area {
-    height: 180px;
   }
   .budget-tabs {
     display: flex;
@@ -6167,22 +6124,23 @@ tr:hover td.empty-cell {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-400.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-500.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-600.css">
-  <link rel="stylesheet" href="assets/workbench.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/workbench.css?v=1212-room">
   <link rel="stylesheet" href="assets/tokens.css?v=1212-motion">
-  <link rel="stylesheet" href="assets/workflow.css?v=1212-motion-focus">
+  <link rel="stylesheet" href="assets/workflow.css?v=1212-room">
   <link rel="stylesheet" href="assets/training-view.css?v=20261030-ai">
-  <link rel="stylesheet" href="assets/mingzhang.css?v=1212-motion-focus">
+  <link rel="stylesheet" href="assets/mingzhang.css?v=1212-room">
   <link rel="stylesheet" href="assets/insight.css?v=1212-motion">
-  <link rel="stylesheet" href="assets/motion.css?v=1212-motion-focus">
-  <link rel="stylesheet" href="assets/hero.css?v=1212-focus">
-  <script src="assets/ld-domain.js?v=20261030-ai-1110-1212"></script>
+  <link rel="stylesheet" href="assets/motion.css?v=1212-room">
+  <link rel="stylesheet" href="assets/hero.css?v=1212-room">
+  <link rel="stylesheet" href="assets/classroom.css?v=1212-room">
+  <script src="assets/ld-domain.js?v=1212-room"></script>
   <script src="assets/ld-report.js?v=20261029-brief-1121-1212-motion-focus"></script>
   <script src="assets/ld-insight.js?v=20261030-insight-1110b-motion"></script>
   <script src="assets/closeout-reports.js?v=20261014-closeout2"></script>
   <script src="assets/okr.js?v=20261029-okr10"></script>
-  <script src="assets/ld-sync.js?v=20261118-recovery-1212"></script>
+  <script src="assets/ld-sync.js?v=1212-room"></script>
   <script src="assets/ld-data-load.js?v=20261021-fallback-1110"></script>
-  <link rel="stylesheet" href="assets/ld-data-load.css?v=20261021-fallback">
+  <link rel="stylesheet" href="assets/ld-data-load.css?v=room-20261021-fallback">
 </head>
 
 <body>
@@ -6322,7 +6280,35 @@ tr:hover td.empty-cell {
     <main id="mainContent">
       <!-- 培训大屏 -->
       <div class="page active" id="page-dashboard">
-        <section class="trend-focus" aria-labelledby="overviewPeriodTitle" data-metric="sessions">
+        <div class="desk-switch" role="group" aria-label="总览视图">
+          <button type="button" class="active" aria-pressed="true" aria-controls="classroom" data-scene="room">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.25"/><path d="M5.5 20v-1.5a6.5 5 0 0 1 13 0V20M5.4 5.8a2.7 2.7 0 0 0 0 5.4M18.6 5.8a2.7 2.7 0 0 1 0 5.4M1.3 18a5 5 0 0 1 3-4.3M22.7 18a5 5 0 0 0-3-4.3"/></svg>小教室
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="trendFocus" data-scene="trend">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6m5.25 6V9m5.5 11v-8M20 20V4"/></svg>趋势聚焦
+          </button>
+        </div>
+        <section id="classroom" aria-labelledby="overviewPeriodTitle">
+          <div class="room-story">
+            <div id="roomDates"></div>
+            <h2 id="roomHeadline"></h2>
+            <button type="button" class="room-compare" id="roomCompare" aria-expanded="false" aria-controls="roomTable">查看同期对比</button>
+          </div>
+          <div class="room-figure">
+            <button type="button" id="roomSeats" data-trend="people">
+              <span id="roomAudience" aria-hidden="true"></span>
+              <span class="room-tally"><strong id="roomCount">—</strong><span id="roomUnit">参训人次</span></span>
+            </button>
+            <p id="roomCaption"></p>
+          </div>
+          <div class="room-metrics" role="group" aria-label="选择指标查看趋势">
+            <button type="button" data-trend="sessions"><span>培训场次</span><strong>—</strong></button>
+            <button type="button" data-trend="hours"><span>总人时</span><strong>—</strong></button>
+            <button type="button" data-trend="spend"><span>项目支出</span><strong>—</strong></button>
+          </div>
+          <div id="roomTable" hidden></div>
+        </section>
+        <section id="trendFocus" class="trend-focus" aria-labelledby="overviewPeriodTitle" data-metric="sessions" hidden>
           <div class="trend-metrics" role="group" aria-label="选择趋势指标">
             <button type="button" class="trend-choice" data-metric="sessions" aria-pressed="true" aria-controls="trendPanel">
               <span class="trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="12.2" rx="2"/><path d="M12 16.6v3.8M8 20.4h8M7.6 12l3.1-3 2.7 2.2 3.1-3.1"/></svg></span>
@@ -6387,55 +6373,23 @@ tr:hover td.empty-cell {
           </div>
         </section>
 
-        <section class="charts-grid">
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">
-                <span class="card-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2">
-                    <line x1="18" y1="20" x2="18" y2="10" />
-                    <line x1="12" y1="20" x2="12" y2="4" />
-                    <line x1="6" y1="20" x2="6" y2="14" />
-                  </svg></span>
-                培训人时趋势
-              </h2>
+        <div id="deskActivity">
+          <aside id="deskAction" aria-label="本期记录" hidden></aside>
+          <div class="desk-toolbar">
+            <div class="desk-tabs" role="group" aria-label="本期明细">
+              <button type="button" data-list="training" aria-pressed="true">培训<span></span></button>
+              <button type="button" data-list="content" aria-pressed="false">内容<span></span></button>
+              <button type="button" data-list="expenses" aria-pressed="false">开销<span></span></button>
             </div>
-            <div class="card-body">
-              <div class="chart-area"><canvas id="hoursChart"></canvas></div>
-            </div>
+            <button type="button" class="desk-link" id="deskSummary" aria-expanded="false" aria-controls="deskBrief">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.75H6A1.75 1.75 0 0 0 4.25 4.5v15A1.75 1.75 0 0 0 6 21.25h12a1.75 1.75 0 0 0 1.75-1.75V8.5L14 2.75Zm-.25.7v5.3H19M8.5 13h7m-7 4h5"/></svg>
+              <span>月度小结</span>
+            </button>
           </div>
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">
-                <span class="card-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2">
-                    <line x1="12" y1="20" x2="12" y2="10" />
-                    <line x1="18" y1="20" x2="18" y2="4" />
-                    <line x1="6" y1="20" x2="6" y2="16" />
-                  </svg></span>
-                月度支出
-              </h2>
-            </div>
-            <div class="card-body">
-              <div class="chart-area"><canvas id="budgetChart"></canvas></div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">
-                <span class="card-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2">
-                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-                    <path d="M22 12A10 10 0 0 0 12 2v10z" />
-                  </svg></span>
-                费用构成
-              </h2>
-            </div>
-            <div class="card-body">
-              <div class="chart-area"><canvas id="costPie"></canvas></div>
-            </div>
-          </div>
-        </section>
+          <section id="deskBrief" hidden aria-label="工作小结"></section>
+          <div id="deskList"></div>
+        </div>
+        <div id="deskLive" class="desk-sr" role="status" aria-atomic="true"></div>
       </div>
 
       <!-- 培训管理 -->
@@ -8424,7 +8378,6 @@ tr:hover td.empty-cell {
       if (panel) panel.classList.add('active');
     }
 
-    let hoursChart, budgetChart, costPie, drawnYear, chartTheme;
 
     // Shared chart typography and tooltip styling, read from the active theme.
     function applyChartDefaults() {
@@ -8470,207 +8423,6 @@ tr:hover td.empty-cell {
     }
     // Only the latest point carries a marker; the rest show on hover.
     const lastPointOnly = (radius = 4) => ctx => ctx.dataIndex === ctx.dataset.data.length - 1 ? radius : 0;
-
-    // "2026-09" → "9月" when every label shares a year, otherwise "25.12".
-    function monthTickLabels(months) {
-      const multiYear = new Set(months.map(m => m.slice(0, 4))).size > 1;
-      return months.map(m => multiYear ? `${m.slice(2, 4)}.${m.slice(5, 7)}` : `${Number(m.slice(5, 7))}月`);
-    }
-
-    function renderCharts() {
-      if (!window.Chart) return;
-      applyChartDefaults();
-      const chartState = window.getDashboardAggregate();
-      const costState=window.getDashboardAggregate('selected');
-      const styles = getComputedStyle(document.documentElement);
-      const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
-      const colors = {
-        primary: read('--dashboard-chart-primary', read('--primary', '#1E455F')),
-        primaryLight: read('--dashboard-chart-primary', read('--primary-light', '#4B6E86')),
-        primaryAlpha: read('--dashboard-chart-primary-fill', read('--primary-glow', 'rgba(75, 110, 134, 0.18)')),
-        accent: read('--dashboard-chart-accent', read('--accent-danger', '#C07C7B')),
-        grid: read('--chart-grid', 'rgba(28, 43, 58, 0.08)'),
-        text: read('--text-muted', '#9AA6B2'),
-        title: read('--text-title', '#1C2B3A')
-      };
-      colors.muted = chartTint(colors.primary, 0.24);
-      // 与首屏指标点同色：人时＝青绿，支出＝琥珀，费用构成第二类＝主色
-      colors.hours = read('--mz-series-2', colors.primary);
-      colors.spend = read('--mz-series-4', colors.accent);
-      colors.brand = read('--mz-series-1', colors.primary);
-      colors.surface = read('--mz-surface', '#fff');
-
-      // 月度与累计切换时，年度趋势本身没有改变。
-      const theme = document.documentElement.dataset.accent + document.documentElement.classList.contains('is-dark');
-      if (drawnYear!==chartState || theme!==chartTheme) {
-        drawYearCharts(chartState, colors);
-        drawnYear=chartState;
-        chartTheme=theme;
-      }
-      drawCostPie(costState,colors);
-    }
-
-    function drawYearCharts(chartState,colors) {
-      const byMonth = {};
-      chartState.sessions.forEach(s => {
-        const month = s.date.slice(0, 7);
-        byMonth[month] = (byMonth[month] || 0) + (LDReport.hours(s) || 0);
-      });
-      const monthKeys = chartState.period.months;
-      const hoursData = monthKeys.map(m => { const rows=chartState.sessions.filter(s=>s.date.startsWith(m)); return rows.length && rows.every(s=>LDReport.hours(s)===null)?null:Math.round((byMonth[m]||0)*100)/100; });
-
-      if (hoursChart) hoursChart.destroy();
-      hoursChart = new Chart(document.getElementById('hoursChart'), {
-        type: 'line',
-        data: {
-          labels: monthTickLabels(monthKeys),
-          datasets: [{
-            label: '总人时',
-            data: hoursData,
-            borderColor: colors.hours,
-            backgroundColor: chartGradient(colors.hours),
-            tension: 0.35,
-            cubicInterpolationMode: 'monotone',
-            fill: true,
-            pointRadius: ctx => ctx.dataIndex === ctx.dataset.data.length - 1 ? 4 : 2.5,
-            pointHoverRadius: 5,
-            pointBackgroundColor: colors.surface,
-            pointBorderColor: colors.hours,
-            // 本月还没过完：最后一段画虚线
-            segment: { borderDash: ctx => chartState.period.partialMonth && ctx.p1DataIndex === monthKeys.length - 1 ? [4, 4] : undefined },
-            pointBorderWidth: 2,
-            borderWidth: 2.2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { display: false }, tooltip: { callbacks: { title: items => monthKeys[items[0].dataIndex], label: item => ` ${item.formattedValue} 人时` } } },
-          scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.text } },
-            y: { beginAtZero: true, grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, maxTicksLimit: 5 } }
-          }
-        }
-      });
-
-      const months = chartState.period.months;
-      const costs = months.map(month => LDReport.spending(chartState, [month], chartState.period.asOf));
-      const budgetAmount = costs.map(c => c.budgets.length ? c.budget.value : null);
-      const budgetSpent = costs.map(c => c.spend.value);
-
-      // 没设预算时在卡片标题旁说明，图里只有实际支出
-      const budgetTitle = document.getElementById('budgetChart')?.closest('.card')?.querySelector('.card-title');
-      if (budgetTitle) {
-        let note = budgetTitle.querySelector('.card-note');
-        if (!note) { note = document.createElement('span'); note.className = 'card-note'; budgetTitle.append(note); }
-        note.innerHTML = '';
-        note.hidden = !!chartState.budgets.length;
-      }
-      if (budgetChart) budgetChart.destroy();
-      budgetChart = new Chart(document.getElementById('budgetChart'), {
-        type: 'bar',
-        data: {
-          labels: monthTickLabels(months),
-          datasets: [
-            // 预算是浅色底柱，实际支出叠在它前面；所选月份用实色，其余月份淡一档
-            ...(chartState.budgets.length ? [{ label: '预算', data: budgetAmount, backgroundColor: chartTint(colors.spend, 0.18), borderRadius: 6, maxBarThickness: 30, grouped: false, order: 2 }] : []),
-            { label: '实际支出', data: budgetSpent, backgroundColor: months.map((_, i) => i === months.length - 1 ? colors.spend : chartTint(colors.spend, 0.55)), hoverBackgroundColor: colors.spend, borderRadius: 6, maxBarThickness: chartState.budgets.length ? 18 : 26, grouped: false, order: 1 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { display: chartState.budgets.length > 0, position: 'top', align: 'end' },
-            tooltip: { callbacks: { title: items => months[items[0].dataIndex], label: item => ` ${item.dataset.label}：¥${Number(item.raw || 0).toLocaleString('zh-CN')}` } }
-          },
-          scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.text } },
-            y: { beginAtZero: true, grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, maxTicksLimit: 5, callback: v => '¥' + Number(v).toLocaleString('zh-CN') } }
-          }
-        }
-      });
-
-    }
-
-    function drawCostPie(costState,colors) {
-      // 从 expenses 计算常规/特殊开销
-      const costRegular = Math.round((costState.expenses || []).filter(e=>e.type==='regular').reduce((s,e)=>s+Number(e.amount||0),0)*100)/100;
-      const costSpecial = Math.round((costState.expenses || []).filter(e=>e.type==='special').reduce((s,e)=>s+Number(e.amount||0),0)*100)/100;
-      const totalSpent = Math.round((costRegular + costSpecial)*100)/100;
-
-      // 圆心文字插件
-      const centerTextPlugin = {
-        id: 'centerText',
-        beforeDraw: function (chart) {
-          if (chart.config.type !== 'doughnut') return;
-          const { ctx, chartArea } = chart;
-          if (!chartArea) return;
-
-          // 计算圆环真正的圆心位置
-          const centerX = (chartArea.left + chartArea.right) / 2;
-          const centerY = (chartArea.top + chartArea.bottom) / 2;
-
-          ctx.save();
-          const family = Chart.defaults.font.family;
-
-          // 总支出标签
-          ctx.font = `400 12px ${family}`;
-          ctx.fillStyle = colors.text;
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'center';
-          // 只有一类时直接说明，避免一整圈色环让人以为还有别的类别
-          ctx.fillText(bothKinds ? '总支出' : costRegular > 0 ? '全部为常规开销' : costSpecial > 0 ? '全部为特殊开销' : '暂无支出', centerX, centerY - 11);
-
-          // 金额
-          ctx.font = `600 19px ${family}`;
-          ctx.fillStyle = colors.title;
-          ctx.fillText('¥' + totalSpent.toLocaleString('zh-CN'), centerX, centerY + 12);
-
-          ctx.restore();
-        }
-      };
-
-      // A zero share would otherwise render as a stray gap in the ring.
-      const bothKinds = costRegular > 0 && costSpecial > 0;
-      if (costPie) costPie.destroy();
-      // 所选期间没有支出时不画空环：卡片收成一行说明，另外两张图各占一半（样式见 mingzhang.css）。
-      const pieCard = document.getElementById('costPie').closest('.card');
-      const noSpend = totalSpent <= 0;
-      pieCard.classList.toggle('is-empty', noSpend);
-      pieCard.parentElement.classList.toggle('cost-empty', noSpend);
-      let pieNote = pieCard.querySelector('.cost-empty-note');
-      if (!pieNote) { pieNote = document.createElement('p'); pieNote.className = 'cost-empty-note'; pieCard.querySelector('.card-body').append(pieNote); }
-      const pieCount = (costState.expenses || []).length, pieTitle = costState.period?.title || '所选期间';
-      pieNote.textContent = !noSpend ? '' : pieCount ? `${pieTitle}有 ${pieCount} 笔支出金额待补，暂无构成可显示` : `${pieTitle}暂无支出记录`;
-      if (noSpend) { costPie = null; return; }
-      costPie = new Chart(document.getElementById('costPie'), {
-        type: 'doughnut',
-        data: {
-          labels: ['常规开销', '特殊开销'],
-          datasets: [{
-            data: [costRegular, costSpecial],
-            backgroundColor: [colors.spend, colors.brand],
-            borderWidth: 0,
-            hoverOffset: 4,
-            borderRadius: bothKinds ? 6 : 0,
-            spacing: bothKinds ? 4 : 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '80%',
-          plugins: {
-            legend: { position: 'bottom', labels: { color: colors.text, generateLabels: chart => Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart).map(l => ({ ...l, text: `${l.text} ¥${Number(chart.data.datasets[0].data[l.index] || 0).toLocaleString('zh-CN')}`, ...(Number(chart.data.datasets[0].data[l.index]) > 0 ? {} : { fillStyle: colors.grid, strokeStyle: colors.grid, fontColor: chartTint(colors.text.startsWith('#') ? colors.text : '#888888', 0.6) }) })) } },
-            tooltip: { callbacks: { label: item => ` ${item.label}：¥${Number(item.raw || 0).toLocaleString('zh-CN')}` } }
-          }
-        },
-        plugins: [centerTextPlugin]
-      });
-    }
 
     // 导出功能
     const BACKUP_PREFIX = 'S-LD:';
@@ -8923,7 +8675,12 @@ tr:hover td.empty-cell {
       XLSX.writeFile(wb, 'Surfin学习发展数据.xlsx');
     }
 
-    // 数据保存成功后原样合上。下次打开时由新增或编辑入口填充字段。
+    // 抽屉和首页补录共用同一次保存，成功后才关窗并反馈。
+    function saveEntry(form,table,payload,message) {
+      if(!window.commitEntry(table,payload))return;
+      finishEntry(form,payload.id);
+      if(document.body.dataset.page!=='dashboard')showToast(message,'success');
+    }
     function finishEntry(form, id) {
       const drawer=form.closest('dialog');
       drawer?.close();
@@ -8962,11 +8719,7 @@ tr:hover td.empty-cell {
         duration: Number(document.getElementById('sessionDuration').value),
         note: document.getElementById('sessionNote').value
       };
-      const existing = state.sessions.find(s => s.id === payload.id);
-      if (existing) Object.assign(existing, payload);
-      else state.sessions.push(payload);
-      persist(); finishEntry(e.currentTarget, payload.id);
-      showToast('培训记录已保存', 'success');
+      saveEntry(e.currentTarget,'sessions',payload,'培训记录已保存');
     });
 
     document.getElementById('budgetForm').addEventListener('submit', e => {
@@ -8996,11 +8749,7 @@ tr:hover td.empty-cell {
         amount: Number(document.getElementById('expenseAmount').value),
         desc: document.getElementById('expenseDesc').value
       };
-      const existing = state.expenses.find(ex => ex.id === payload.id);
-      if (existing) Object.assign(existing, payload);
-      else state.expenses.push(payload);
-      persist(); finishEntry(e.currentTarget, payload.id);
-      showToast('开销记录已保存', 'success');
+      saveEntry(e.currentTarget,'expenses',payload,'开销记录已保存');
     });
 
     // 预算模块 Tab 切换事件
@@ -9688,9 +9437,7 @@ tr:hover td.empty-cell {
       try {
         const payload = LDDomain.stationPayload({episode:stationEpisode.value,date:stationDate.value,title:stationTitle.value,unviewed:stationUnviewed.value,total:stationTotal.value,category:stationCategory.value,note:stationNote.value,special:!!(state.aiStations.find(item=>item.id===stationId.value)||{}).special},stationId.value || uid());
         if (state.aiStations.some(item=>item.id!==payload.id && item.episode===payload.episode)) throw new Error('该期数已存在，请编辑已有记录');
-        const existing=state.aiStations.find(item=>item.id===payload.id);
-        if(existing)Object.assign(existing,payload);else state.aiStations.push(payload);
-        persist();finishEntry(e.currentTarget, payload.id);showToast('广播站记录已保存','success');
+        saveEntry(e.currentTarget,'aiStations',payload,'广播站记录已保存');
       }catch(error){showToast(error.message,'error');}
     });
 
@@ -9711,10 +9458,7 @@ tr:hover td.empty-cell {
       }
       if(payload.attendees!==null && payload.total!==null && payload.attendees>payload.total){shareTotal.closest('details').open=true;shareTotal.focus();showToast('参加人数不能大于总人数','error');return;}
       if(payload.materialUrl && !/^https?:\/\//i.test(payload.materialUrl)){showToast('资料地址请使用 http 或 https 链接','error');return;}
-      LDDomain.upsertShare(state,payload,uid);
-      persist();
-      finishEntry(e.currentTarget, payload.id);
-      showToast(payload.linkedSessionId ? '分享和关联的培训记录已保存' : '分享已保存，补齐人数和时长后可关联培训记录', 'success');
+      saveEntry(e.currentTarget,'aiShares',payload,payload.attendees!==null && payload.duration>0 ? '分享和关联的培训记录已保存' : '分享已保存，补齐人数和时长后可关联培训记录');
     });
 
     /* =========================================
@@ -10128,12 +9872,14 @@ tr:hover td.empty-cell {
     })();
 
   </script>
-  <script src="assets/motion.js?v=1212-motion-focus"></script>
+  <script src="assets/motion.js?v=1212-room"></script>
   <script src="assets/workbench.js?v=1212-motion"></script>
   <script src="assets/report-export.js?v=20261029-brief-1121-1212"></script>
   <script src="assets/training-view.js?v=20261029-tv2-motion"></script>
-  <script src="assets/hero.js?v=1212-motion-focus"></script>
-  <script src="assets/workflow.js?v=20261030-ai-1212-motion-focus"></script>
+  <script src="assets/hero.js?v=1212-room"></script>
+  <script src="assets/ld-classroom.js?v=1212-room"></script>
+  <script src="assets/classroom.js?v=1212-room"></script>
+  <script src="assets/workflow.js?v=20261030-ai-1212-room"></script>
   <script src="assets/insight-ui.js?v=1212-motion-focus"></script>
   <script src="assets/mingzhang.js?v=1212-motion"></script>
   <script src="assets/monthpicker.js?v=1212-motion"></script>

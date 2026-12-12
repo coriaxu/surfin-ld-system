@@ -100,8 +100,8 @@
 
   window.LDMotion={enter,fade,play,value,dismiss,reflow};
   document.addEventListener('DOMContentLoaded',()=>{
-    document.querySelectorAll('.primary-navigation,.module-tabs,.period-switch,.tv-seg,.ai-tabs,.budget-tabs,.case-tabs,.fin-segment').forEach(group=>{
-      follow(group,group.matches('.module-tabs')?'underline':group.matches('.primary-navigation')?'nav-fill':'segment-fill');
+    document.querySelectorAll('.primary-navigation,.module-tabs,.desk-switch,.desk-tabs,.period-switch,.tv-seg,.ai-tabs,.budget-tabs,.case-tabs,.fin-segment').forEach(group=>{
+      follow(group,group.matches('.module-tabs,.desk-switch,.desk-tabs')?'underline':group.matches('.primary-navigation')?'nav-fill':'segment-fill');
     });
     // 保留原生 summary 的键盘、焦点和可访问性语义。
     document.addEventListener('click',e=>{

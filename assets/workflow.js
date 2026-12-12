@@ -432,20 +432,22 @@
     if(p.year!==Number(selection.month.slice(0,4))) trendYears.clear();
     selection.mode=p.mode;
     selection.month=p.month;
-    renderCurrentPage({periodChanged:true,monthOnly:sameMode && p.mode==='month'});
-    if(activePage==='dashboard'){
-      motion.fade($('trendRange'));
-      if(p.mode==='ytd'||!sameMode)motion.fade(overviewExtra,2);
-    }else motion.fade($(activePage+'Summary'),2);
+    renderCurrentPage();
+    if(activePage==='dashboard')motion.fade($('trendRange'));
+    else motion.fade($(activePage+'Summary'),2);
   }
   window.getDashboardAggregate=(scope='ytd',month)=>selected(scope==='selected'?selection.mode:scope,month);
-  const dashboard=$('page-dashboard'),monthGrid=dashboard.querySelector('.trend-focus'),yearGrid=dashboard.querySelector('.stats-grid');
-  const monthLabel=el('div','section-heading period-heading',`<h2 id="overviewPeriodTitle">本月概览</h2><div class="period-controls"><div class="period-switch" role="group" aria-label="统计范围"><button type="button" data-period="month">月度</button><button type="button" data-period="ytd">年度累计</button></div><label><span id="cutoffLabel">选择月份</span><input aria-label="统计月份" id="overviewMonth" type="month" max="${R.today().slice(0,7)}" value="${selection.month}"></label></div><span id="overviewRange"></span><span id="trendRange" aria-hidden="true"></span>`);monthGrid.before(monthLabel);
+  const dashboard=$('page-dashboard'),yearGrid=dashboard.querySelector('.stats-grid');
+  const monthLabel=el('div','section-heading period-heading',`<h2 id="overviewPeriodTitle">本月概览</h2><div class="period-controls"><div class="period-switch" role="group" aria-label="统计范围"><button type="button" data-period="month">月度</button><button type="button" data-period="ytd">年度累计</button></div><label><span id="cutoffLabel">选择月份</span><input aria-label="统计月份" id="overviewMonth" type="month" max="${R.today().slice(0,7)}" value="${selection.month}"></label></div><span id="overviewRange"></span><span id="trendRange" aria-hidden="true"></span>`);dashboard.prepend(monthLabel);
+  monthLabel.prepend(dashboard.querySelector('.desk-switch'));
+  $('roomDates').append($('trendRange'));
   monthLabel.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>setPeriod(b.dataset.period)));
   $('overviewMonth').addEventListener('change',e=>{if(e.target.value)setPeriod(selection.mode,e.target.value);else e.target.value=selection.month;});
   const annual=el('details','annual-summary','<summary>查看年度累计</summary>');yearGrid.before(annual);annual.append(yearGrid);
-  const overviewExtra=el('div','overview-extra');annual.after(overviewExtra);
-  function stat(id,value,label,description){const node=$(id),next=LDDataLoad.metric(value,window.LDLoadInfo.status);if(window.LDMotion)window.LDMotion.value(node,next);else node.textContent=next;const card=node.closest('.trend-choice,.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
+  const overviewExtra=el('div','desk-projects');dashboard.append(overviewExtra);
+  const desk=LDClassroomView({state,esc,shortDate,save:persist,uid});
+  window.commitEntry=desk.commit;
+  function stat(id,value,label,description){const node=$(id),next=LDDataLoad.metric(value,window.LDLoadInfo.status);if(window.LDMotion&&!node.closest('[hidden],details:not([open])'))window.LDMotion.value(node,next);else node.textContent=next;const card=node.closest('.trend-choice,.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
   renderStats=function(){
     const main=selected(),fold=selected(selection.mode==='ytd'?'month':'ytd',main.period.month,true),p=main.period;selection.month=p.month;
     stat('statSessions',main.sessions.length,'培训场次',main.sessions.length?'最近：'+main.sessions[0].course:'暂无培训记录');
@@ -538,13 +540,22 @@
       return `<button type="button" class="project-row" data-action="project-open" data-record="${esc(p.key||p.name)}">${main}<span class="project-stat"><strong>${p.records.length} ${p.unit}</strong><small class="${warn?'is-warn':''}">${status}</small></span>${chevron}</button>`;
     }).join('') || '<p class="empty-copy">暂无项目记录</p>';
   }
-  function recentResults(source=state){
-    const items=[...source.aiStations.map(s=>({...s,kind:'AI 广播站',key:'station'})),...D.shareEvents(source).map(s=>({...s,kind:'AI 分享月',key:'share'})),...(source.financeWiki||[]).filter(s=>D.financeStatus(s).key!=='draft').map(s=>({...s,kind:'金融小百科',key:'finance'}))].filter(s=>s.date).sort(byDateDesc).slice(0,4);
-    return items.map(s=>`<li><button type="button" class="result-row" data-action="project-open" data-record="${s.kind}"><span class="result-main"><strong>${esc(s.title)}</strong><small><span class="kind-tag" data-kind="${s.key}">${s.kind}</span>${esc(shortDate(s.date))}</small></span>${chevron}</button></li>`).join('') || '<li class="empty-copy">暂无已记录成果</li>';
+  function recentResults(snapshot){
+    return [...snapshot.stations.map(item=>({kind:'station',item})),...snapshot.shares.map(item=>({kind:item.kind,item})),...snapshot.finance.map(item=>({kind:'finance',item}))]
+      .sort((a,b)=>byDateDesc(a.item,b.item));
   }
   const linkBtn=(label,action,id)=>`<button type="button" class="link-btn" data-action="${action}" data-record="${esc(id)}">${esc(label)}</button>`;
-  function overviewSource(){if(selection.mode!=='ytd')return state;const d=selected();return {sessions:d.sessions,aiStations:d.stations,aiShares:(state.aiShares||[]).filter(s=>s.date>=d.period.start&&s.date<=d.period.end),financeWiki:d.finance};}
-  function renderOverview(){const ytd=selection.mode==='ytd',source=overviewSource();overviewExtra.innerHTML=`<section class="card"><div class="card-header"><h2 class="card-title">${ytd?'年度项目进展':'项目最近更新'}</h2>${linkBtn('全部项目','navigate','projects')}</div><div class="card-body list-body">${projectRows(4,source,{overview:!ytd})}</div></section><section class="card"><div class="card-header"><h2 class="card-title">${ytd?'年度最新成果':'近期成果'}</h2>${linkBtn(ytd?'年度总结':'月度 OKR','navigate',ytd?'annual':'monthly')}</div><div class="card-body list-body"><ul class="result-list">${recentResults(source)}</ul></div></section>`;}
+  function renderOverview(){
+    const links=linkBtn('全部项目','navigate','projects');
+    if(selection.mode!=='ytd'){
+      if(overviewExtra.childElementCount!==1)overviewExtra.innerHTML=links;
+      return;
+    }
+    const expanded=overviewExtra.firstElementChild?.open;
+    const d=selected();
+    const source={sessions:d.sessions,aiStations:d.stations,aiShares:(state.aiShares||[]).filter(s=>s.date>=d.period.start&&s.date<=d.period.end),financeWiki:d.finance};
+    overviewExtra.innerHTML=`<details class="workflow-fold" ${expanded?'open':''}><summary>年度项目进展</summary>${projectRows(100,source)}</details>${links}`;
+  }
   function renderProjects(){projectPage.innerHTML='<div class="section-heading"><h2>项目进展</h2><span>从培训、发布和回收记录自动汇集，按筹备、进行、结项分组</span></div>'+`<section class="card"><div class="card-body list-body">${projectRows(100)}</div></section>`;}
   for(const [page,id,label] of [[monthlyPage,'summaryMonth','选择月份'],[annualPage,'annualMonth','截至月份']]){
     page.append(card(page===annualPage?'年度总结':'月度 OKR',`<div class="report-controls"><label for="${id}">${label}</label><input type="month" id="${id}" max="${R.today().slice(0,7)}" value="${selection.month}">${btn('导出设置','monthly-export')}</div><div id="${page===annualPage?'annualSummary':'monthlySummary'}"></div>`));
@@ -649,7 +660,6 @@
   const financeStats=()=>$('finView-stats').classList.contains('active');
   window.renderVisibleCharts=function(){
     if(!window.Chart || loadUnavailable())return;
-    if(activePage==='dashboard')renderCharts();
     if(activePage==='finance'&&financeStats())renderFinanceCharts();
     if(activePage==='aiknowledge'){
       if(aiTab()==='station')renderStationChart();
@@ -660,34 +670,22 @@
     const current=selected(),p=current.period,compare=R.comparisonPeriod(p);
     const key=p.year+'/'+p.mode+'/'+p.asOf;
     if(!loadUnavailable()&&!trendYears.has(key))trendYears.set(key,R.trendYear(state,p));
-    window.renderHero({
+    const model={
       current,compare,
       previous:compare&&!loadUnavailable()?R.trendPoint(state,compare):null,
       series:loadUnavailable()?null:trendYears.get(key),
       selectMonth:month=>setPeriod(selection.mode,month)
-    });
+    };
+    window.renderHero(model);
+    desk.render(model,recentResults(current));
   }
-  // 只为眼前这一页生成内容，离开再回来时从台账重新计算。
-  // 换月份时只刷新看得见的图。屏幕下方的图在进入视口时直接用最后选定的月份。
-  let chartsVisible=true,chartsPending=false;
-  if (window.IntersectionObserver) {
-    new IntersectionObserver(([entry])=>{
-      chartsVisible=entry.isIntersecting;
-      if(chartsVisible && chartsPending && activePage==='dashboard') {
-        chartsPending=false;
-        renderVisibleCharts();
-      }
-    }).observe(dashboard.querySelector('.charts-grid'));
-  }
-  window.renderCurrentPage=function({periodChanged=false,monthOnly=false}={}){
+  window.renderCurrentPage=function(){
     switch(activePage){
       case 'dashboard':
         renderStats();
-        if(!monthOnly)renderOverview();
+        renderOverview();
         renderTrends();
-        chartsPending=periodChanged && !chartsVisible;
-        if(chartsPending)return;
-        break;
+        return;
       case 'monthly': case 'annual':renderMonthly();break;
       case 'training':renderSessions();break;
       case 'projects':renderProjects();break;
@@ -747,7 +745,7 @@
     else if(action.startsWith('delete-'))({session:deleteSession,expense:deleteExpense,station:deleteStation,share:deleteShare,finance:deleteEpisodeFromTable}[action.slice(7)])?.(id);
   });
   if(!window.Chart){
-    document.querySelectorAll('.charts-grid,.ai-chart-card,.fin-chart-grid').forEach(node=>node.hidden=true);
+    document.querySelectorAll('.ai-chart-card,.fin-chart-grid').forEach(node=>node.hidden=true);
   }
   navigate('dashboard');
   document.addEventListener('DOMContentLoaded',initData,{once:true});

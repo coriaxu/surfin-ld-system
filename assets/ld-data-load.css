@@ -10,8 +10,7 @@ html[data-data-load="loading"] .data-load-banner { background:var(--bg-surface);
 .save-status[data-status="snapshot"] { white-space:nowrap; line-height:1.4; }
 .snapshot-compact { display:none; }
 /* 未取得数据时，图表和派生项目不展示空账；月度与年度卡片由渲染器给出 —。 */
-html:is([data-data-load="loading"],[data-data-load="failed"]) #page-dashboard .charts-grid,
-html:is([data-data-load="loading"],[data-data-load="failed"]) #page-dashboard .overview-extra { display:none; }
+html:is([data-data-load="loading"],[data-data-load="failed"]) #page-dashboard :is(.desk-projects,#deskActivity,#roomTable) { display:none; }
 @media(max-width:640px) {
   .save-status .snapshot-full { display:none; }
   .save-status .snapshot-compact { display:inline; }

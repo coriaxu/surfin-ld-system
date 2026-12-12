@@ -75,7 +75,8 @@ html { scrollbar-gutter:stable; }
 .mz-month-panel::backdrop { background:none; pointer-events:none; }
 .tools-panel,.row-more-panel { transform-origin:top right; max-height:calc(100dvh - 16px); overflow:auto; }
 :is(.workbench-tools,.row-more):not([open]) :is(.tools-panel,.row-more-panel) { display:none; }
-:is(.workbench-tools,.row-more)::details-content {
+/* 打开时先让菜单有可测量的尺寸。收起时才延迟隐藏，避免再次打开被定位到视口外。 */
+:is(.workbench-tools,.row-more):not([open])::details-content {
   transition:content-visibility var(--dur-1) allow-discrete;
 }
 :is(.workbench-tools,.row-more) :is(.tools-panel,.row-more-panel) {
@@ -84,7 +85,7 @@ html { scrollbar-gutter:stable; }
   opacity:0; transform:translateY(-4px) scale(.982); pointer-events:none;
 }
 :is(.workbench-tools,.row-more)[open] :is(.tools-panel,.row-more-panel) {
-  opacity:1; transform:none; pointer-events:auto; transition-duration:var(--dur-2);
+  opacity:1; transform:none; pointer-events:auto; transition-property:opacity,transform; transition-duration:var(--dur-2);
 }
 @starting-style {
   dialog:is(.record-drawer,.why-dialog)[open],.modal-overlay.active,.quick-add-menu:not([hidden]),
@@ -110,7 +111,7 @@ dialog .toast { position:absolute; z-index:5; top:54px; left:12px; right:12px; m
 input[type=checkbox] { accent-color:var(--mz-brand); }
 #stationChart { touch-action:pan-y; cursor:grab; }
 #stationChart:active { cursor:grabbing; }
-:is(#stationChart,#shareChart,.charts-grid canvas) { transition:none; }
+:is(#stationChart,#shareChart) { transition:none; }
 .data-load-banner .btn { margin:4px 0 4px 8px; }
 :where(.data-load-banner,.save-status) { font-variant-numeric:tabular-nums; }
 

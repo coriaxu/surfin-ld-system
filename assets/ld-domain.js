@@ -156,5 +156,5 @@
     if (conflicts.length) { const error=new Error('云端与本机修改了同一记录，请先导出本机副本，再拉取云端核对。'); error.code='CONFLICT'; error.conflicts=conflicts; throw error; }
     return output;
   }
-  return {number,rate,stationMetric,stationLabel,stationPayload,financeMetric,financeStatus,financeConflict,isShareProject,linkedSession,shareEvents,upsertShare,taskPreview,monthly,search,mergeThreeWay};
+  return {number,rate,stationMetric,stationLabel,stationPayload,financeMetric,financeStatus,financeConflict,isShareProject,linkedSession,matchingSession,shareEvents,upsertShare,taskPreview,monthly,search,mergeThreeWay};
 });
