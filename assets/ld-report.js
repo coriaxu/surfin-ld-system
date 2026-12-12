@@ -4,7 +4,8 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.LDReport=api;
 })(globalThis,D=>{
   const round=n=>Math.round((n+Number.EPSILON)*100)/100;
-  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const calendar=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+  const today=()=>calendar.format(new Date());
   function period(mode='month',month=today().slice(0,7),asOf=today()){
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error('请选择有效月份');
     month=month>asOf.slice(0,7)?asOf.slice(0,7):month;
@@ -12,24 +13,36 @@
     const [year,m]=month.split('-').map(Number),start=mode==='ytd'?`${year}-01-01`:`${month}-01`;
     const last=`${month}-${new Date(Date.UTC(year,m,0)).getUTCDate()}`,end=last>asOf?asOf:last;
     const months=Array.from({length:mode==='ytd'?m:1},(_,i)=>mode==='ytd'?`${year}-${String(i+1).padStart(2,'0')}`:month);
-    return {mode,month,year,start,end,asOf,months,ongoing:month===asOf.slice(0,7),title:mode==='ytd'?`${year} 年度累计 · 截至 ${m} 月`:`${year} 年 ${m} 月`,range:`${start} 至 ${end}`};
+    return {mode,month,year,start,end,asOf,months,ongoing:month===asOf.slice(0,7),partialMonth:end<last,title:mode==='ytd'?`${year} 年度累计 · 截至 ${m} 月`:`${year} 年 ${m} 月`,range:`${start} 至 ${end}`};
   }
   function sumKnown(items,get){const values=items.map(get).map(D.number),known=values.filter(v=>v!==null);return {value:items.length&&!known.length?null:round(known.reduce((a,b)=>a+b,0)),pending:values.length-known.length};}
   const hours=s=>D.number(s.people)===null||D.number(s.duration)===null?null:round(Number(s.people)*Number(s.duration));
+  // 补录按归属月统计。未来开销留在台账中，到发生当天再计入实际支出。
+  function spending(state, months, asOf=today(), type) {
+    const inScope = r => months.includes(r.month) && (!type || r.type === type);
+    const expenses = (state.expenses || []).filter(r => inScope(r) && (!r.date || r.date <= asOf));
+    const budgets = (state.budgets || []).filter(inScope);
+    return {expenses, budgets, spend:sumKnown(expenses, r=>r.amount), budget:sumKnown(budgets, r=>r.amount)};
+  }
+  const inPeriod=(p,date)=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=p.start&&date<=p.end;
+  // 输入预览只需要培训合计。排序、复制整套明细留给真正的报告。
+  function training(state,p){
+    const sessions=(state.sessions||[]).filter(s=>inPeriod(p,s.date));
+    const people=sumKnown(sessions,s=>s.people),hoursTotal=sumKnown(sessions,hours);
+    return {sessions,people:people.value,hours:hoursTotal.value,pending:{people:people.pending,hours:hoursTotal.pending}};
+  }
   function aggregate(state,p){
-    const within=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=p.start&&date<=p.end;
-    // Expenses use the attributed month, including later backfills; future dated records are not actuals yet.
-    const attributed=r=>p.months.includes(r.month)&&(!r.date||r.date<=p.asOf);
-    // Report details read newest first, like the ledger; a stable sort keeps same-day records in entry order.
+    const within=date=>inPeriod(p,date);
     const newest=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
-    const sessions=(state.sessions||[]).filter(s=>within(s.date)).sort(newest);
-    const expenses=(state.expenses||[]).filter(attributed).sort(newest),budgets=(state.budgets||[]).filter(b=>p.months.includes(b.month));
+    const {sessions,people,hours:totalHours,pending}=training(state,p);
+    sessions.sort(newest);
+    const {expenses,budgets,spend,budget}=spending(state,p.months,p.asOf);
+    expenses.sort(newest);
     const stations=(state.aiStations||[]).filter(s=>within(s.date)).sort(newest),shares=D.shareEvents(state).filter(s=>within(s.date)).sort(newest);
     const finance=(state.financeWiki||[]).filter(s=>within(s.date)&&D.financeStatus(s).key!=='draft').sort(newest);
-    const people=sumKnown(sessions,s=>s.people),trainingHours=sumKnown(sessions,hours),spend=sumKnown(expenses,s=>s.amount),budget=sumKnown(budgets,s=>s.amount);
     const missingBudgetMonths=p.months.filter(m=>!budgets.some(b=>b.month===m&&D.number(b.amount)!==null));
     // Clone records so an edit while a PDF renders cannot alter the subsequent XLSX.
-    return structuredClone({period:p,sessions,expenses,budgets,stations,shares,finance,people:people.value,hours:trainingHours.value,spend:spend.value,budget:budgets.length?budget.value:null,pending:{people:people.pending,hours:trainingHours.pending,spend:spend.pending,budget:budget.pending,stations:stations.filter(s=>D.stationMetric(s).status!=='collected').length,finance:finance.filter(s=>D.financeStatus(s).key==='pending').length,financeReview:finance.filter(s=>D.financeStatus(s).key==='review').length},missingBudgetMonths});
+    return structuredClone({period:p,sessions,expenses,budgets,stations,shares,finance,people,hours:totalHours,spend:spend.value,budget:budgets.length?budget.value:null,pending:{...pending,spend:spend.pending,budget:budget.pending,stations:stations.filter(s=>D.stationMetric(s).status!=='collected').length,finance:finance.filter(s=>D.financeStatus(s).key==='pending').length,financeReview:finance.filter(s=>D.financeStatus(s).key==='review').length},missingBudgetMonths});
   }
   const fmt=n=>n===null?'待补':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
   const money=n=>n===null?'待补':'¥'+fmt(n);
@@ -37,6 +50,14 @@
   const budgetNote=d=>d.budget===null?'尚未设置预算':`${d.missingBudgetMonths.length||d.pending.budget?'已录入预算合计':'预算合计'} ${money(d.budget)}${d.missingBudgetMonths.length?`；${d.missingBudgetMonths.join('、')} 未录入预算`:''}${d.pending.budget?`；${d.pending.budget} 条预算金额待补`:''}`;
   const hasText=v=>/[\p{L}\p{N}]/u.test(String(v??''));
   const previousMonth=month=>{const [y,m]=month.split('-').map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`;};
+  function comparisonPeriod(current) {
+    if (current.mode !== 'month') return null;
+    const previous = period('month', previousMonth(current.month), current.asOf);
+    if (!current.partialMonth) return previous;
+    const matchingDay = previous.month + current.end.slice(7);
+    const cutoff = matchingDay < previous.end ? matchingDay : previous.end;
+    return period('month', previous.month, cutoff);
+  }
   function groupBy(sessions,keyOf){
     const map=new Map();for(const s of sessions){const k=keyOf(s);if(!map.has(k))map.set(k,[]);map.get(k).push(s);}
     return [...map].map(([name,items])=>({name,sessions:items.length,people:sumKnown(items,s=>s.people).value,hours:sumKnown(items,hours).value})).sort((a,b)=>(b.hours??-1)-(a.hours??-1)||b.sessions-a.sessions);
@@ -98,7 +119,7 @@
       outcomes.push(`AI 广播站发布 ${d.stations.length} 期${stationAvg!==null?`，平均回收率 ${stationAvg}%`:''}${best&&d.stations.length>1?`；表现最好的是「${short}」（${best.v}%）`:''}${d.shares.length?`；AI 分享月 ${d.shares.length} 场`:''}。`);
     }
     if(show.finance!==false&&d.finance.length)outcomes.push(`金融小百科发布 ${d.finance.length} 期。`);
-    return {headline,kpis,projects,courses,checks,flaggedCourses:[...flagged],outcomes,outcomeTail:outcomes.length-projectLines,stationAvg,stations:d.stations.map(s=>({date:s.date,episode:s.special?'特别篇':`第 ${s.episode} 期`,title:s.title,label:D.stationMetric(s).label})),shares:{count:d.shares.length,people:sumKnown(d.shares,s=>s.people).value},finance:{count:d.finance.length},expenses,spend:d.spend,budgetNote:budgetNote(d),show,prevLabel:prev?(ytd?'上期':'上月'):null};
+    return {headline,kpis,projects,courses,checks,flaggedCourses:[...flagged],outcomes,outcomeTail:outcomes.length-projectLines,stationAvg,stations:d.stations.map(s=>({date:s.date,episode:s.special?'特别篇':`第 ${s.episode} 期`,title:s.title,label:D.stationMetric(s).label})),shares:{count:d.shares.length,people:sumKnown(d.shares,s=>s.people).value},finance:{count:d.finance.length},expenses,spend:d.spend,budgetNote:budgetNote(d),show,prevLabel:prev?(ytd?'上期':d.period.partialMonth?'上月同期':'上月'):null,prevRange:prev?.period.range};
   }
   function model(d,opts={}){
     const include=key=>opts[key]!==false;
@@ -108,8 +129,9 @@
     if(include('includeBudget'))sections.push({name:'预算明细',header:['归属月份','类型','预算'],rows:d.budgets.map(b=>[b.month,b.type,D.number(b.amount)??'待补'])},{name:'实际开销',header:['日期','归属月份','类型','金额','用途'],rows:d.expenses.map(e=>[e.date,e.month,e.type,D.number(e.amount)??'待补',e.desc])});
     if(include('includeAI'))sections.push({name:'AI 广播站',header:['日期','期数','主题','回收状态'],rows:d.stations.map(s=>[s.date,s.special?'特别篇':s.episode,s.title,D.stationMetric(s).label])},{name:'AI 分享月',header:['日期','期数','主题','参训人次','时长(分钟)'],rows:d.shares.map(s=>[s.date,s.episode,s.title,D.number(s.people)??'待补',D.number(s.minutes)??'待补'])});
     if(include('includeFinance'))sections.push({name:'金融小百科',header:['日期','期数','主题','状态','查看率'],rows:d.finance.map(s=>[s.date,s.episode,s.title,D.financeStatus(s).label,D.financeMetric(s,'read')===null?'待回收':D.financeMetric(s,'read')+'%'])});
-    const show={training:include('includeTraining'),budget:include('includeBudget'),ai:include('includeAI'),finance:include('includeFinance')};
+    const inBrief=key=>opts.fullBrief||include(key);
+    const show={training:inBrief('includeTraining'),budget:inBrief('includeBudget'),ai:inBrief('includeAI'),finance:inBrief('includeFinance')};
     return {title:d.period.title,range:d.period.range,asOf:d.period.asOf,period:{mode:d.period.mode,year:d.period.year,month:d.period.month,start:d.period.start,end:d.period.end},brief:brief(d,opts.previous||null,show),filename:`Surfin_${d.period.mode==='ytd'?'Annual_YTD':'Monthly'}_${d.period.month}`,overview,sections};
   }
-  return {today,period,previousMonth,aggregate,brief,model,fmt,money,metric,budgetNote,hours};
+  return {today,period,previousMonth,comparisonPeriod,spending,training,aggregate,brief,model,fmt,money,metric,budgetNote,hours};
 });

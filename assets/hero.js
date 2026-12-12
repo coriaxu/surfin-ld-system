@@ -1,9 +1,7 @@
-/* 明账 2.0 首屏：每个数下方一条迷你趋势，数字切换时滚动到新值。
- * 只读期间汇总（LDReport.aggregate），不改数字本身；缺数月份断开，不补零。 */
+/* 切换期间只显示真实数值。趋势、对比和「怎么算」共用同一份统计。 */
 (() => {
   const R = window.LDReport, $ = id => document.getElementById(id);
-  if (!R || typeof renderStats !== 'function') return;
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!R) return;
   const METRICS = [
     ['statSessions', d => d.sessions.length],
     ['statHours', d => d.hours],
@@ -45,8 +43,10 @@
   // 与图表横轴同一写法：同一年写「10月」，跨年都写「25.11」「26.10」
   const short = (m, ref, cross) => cross ? `${m.slice(2, 4)}.${m.slice(5, 7)}` : `${Number(m.slice(5))}月`;
 
+  const knownMonths=values=>values.length===1?'仅有一个月，暂不显示趋势':'可用月份不足，暂不显示趋势';
   function drawSparks() {
-    const list = months(), data = list.map(m => R.aggregate(state, R.period('month', m)));
+    const list = months(), unavailable=['failed','loading'].includes(window.LDLoadInfo?.status);
+    const data = unavailable ? [] : list.map(m => window.getDashboardAggregate('month',m));
     const cross = list[0].slice(0, 4) !== list[list.length - 1].slice(0, 4);
     for (const [id, get] of METRICS) {
       const card = $(id)?.closest('.stat-card');
@@ -54,89 +54,74 @@
       card.querySelectorAll('.mz-spark,.mz-spark-cap').forEach(n => n.remove());
       const values = data.map(d => { const v = get(d); return v === null || v === undefined ? null : Number(v); });
       const svg = spark(values, list, list[list.length - 1] === R.today().slice(0, 7));
-      if (!svg) continue;
+      if (!svg) {
+        const hint=unavailable?'':knownMonths(values);
+        card.querySelector('.stat-desc').insertAdjacentHTML('beforebegin',`<span class="mz-spark empty-spark">${hint}</span><div class="mz-spark-cap" aria-hidden="true"></div>`);
+        continue;
+      }
       card.querySelector('.stat-desc').insertAdjacentHTML('beforebegin', svg + `<div class="mz-spark-cap" aria-hidden="true"><span>${short(list[0], 0, cross)}</span><span>${short(list[list.length - 1], 0, cross)}</span></div>`);
     }
   }
 
-  // 与上月比：本月没过完时比上月同期（同样截到今天的日号），已结束的月份比上月整月。
-  // 任一边缺数就不显示；支出改看预算使用率，没设预算不显示。只在月度视图出现。
+  // 月度给上期差额，累计给其中当月的贡献。两个位置同高。
   const num = v => Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
   function drawDeltas() {
     document.querySelectorAll('#page-dashboard .mz-delta').forEach(n => n.remove());
     const ytd = document.querySelector('.period-switch [data-period="ytd"]')?.classList.contains('active');
     const month = $('overviewMonth')?.value;
-    if (ytd || !month || ['loading', 'failed'].includes(window.LDLoadInfo?.status)) return;
-    const today = R.today(), ongoing = month === today.slice(0, 7);
-    const [y, m] = month.split('-').map(Number), prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
-    const prevLast = new Date(Date.UTC(y, m - 1, 0)).getUTCDate(), day = ongoing ? Math.min(Number(today.slice(8)), prevLast) : prevLast;
-    const cur = R.aggregate(state, R.period('month', month)), before = R.aggregate(state, R.period('month', prev, `${prev}-${String(day).padStart(2, '0')}`));
-    const label = `比 ${Number(prev.slice(5))} 月${ongoing ? '同期' : ''}`;
+    if (!month || ['loading', 'failed'].includes(window.LDLoadInfo?.status)) return;
+    const current = R.period('month', month);
+    const previous = R.comparisonPeriod(current);
+    const cur = window.getDashboardAggregate('month');
+    const label = `${Number(previous.month.slice(5))} 月${current.partialMonth ? '同期' : ''}`;
     const pct = (d, b) => Number(b) ? `（${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) / Number(b) * 100)}%）` : '';
     const chip = (id, text, kind, title) => $(id)?.insertAdjacentHTML('afterend', `<span class="mz-delta ${kind}" title="${title}">${text}</span>`);
+    if (ytd) {
+      const units=[' 场',' 人时',' 人次',''];
+      METRICS.forEach(([id,get],i)=>{
+        const value=get(cur);
+        const text=value==null?'待补':(i===3?R.money(value):num(value))+units[i];
+        chip(id, `${Number(month.slice(5))} 月 ${text}`, 'flat', `其中 ${cur.period.range} 为 ${text}`);
+      });
+      return;
+    }
+    const before=R.aggregate(state, previous);
     for (const [id, get] of METRICS.slice(0, 3)) {
       const a = get(cur), b = get(before);
-      if (a === null || b === null || a === undefined || b === undefined) continue;
+      if (a==null || b==null) {
+        chip(id,'暂无可比数据','flat',a==null?'本期数据待补':'对比期数据待补');
+        continue;
+      }
       const d = Math.round((Number(a) - Number(b)) * 100) / 100;
-      chip(id, d === 0 ? `与 ${Number(prev.slice(5))} 月${ongoing ? '同期' : ''}持平` : `<span class="mz-delta-ctx">${label}</span>${d > 0 ? '多' : '少'} ${num(Math.abs(d))}${pct(d, b)}`, d > 0 ? 'up' : d < 0 ? 'down' : 'flat',
-        `${prev}-01 至 ${prev}-${String(day).padStart(2, '0')}：${num(b)}`);
+      chip(id, d === 0 ? `与 ${label}持平` : `<span class="mz-delta-ctx">比 ${label}</span>${d > 0 ? '多' : '少'} ${num(Math.abs(d))}${pct(d, b)}`, d > 0 ? 'up' : d < 0 ? 'down' : 'flat',
+        `${previous.range}：${num(b)}`);
     }
     // 四张卡同一结构：支出看预算使用率，没设预算也占位说明
     if (cur.budget && cur.spend !== null) chip('statMonthSpend', `预算已用 ${Math.round(cur.spend / cur.budget * 100)}%`, cur.spend > cur.budget ? 'over' : 'flat', `本月预算 ¥${num(cur.budget)}`);
-    else chip('statMonthSpend', `本月 ${(cur.expenses || []).length} 笔开销`, 'flat', '开销按归属月份统计');
+    else chip('statMonthSpend', `${Number(month.slice(5))} 月 ${cur.expenses.length} 笔开销`, 'flat', '开销按归属月份统计');
   }
 
-  // 数字滚动：只处理纯数值（可带 ¥ 与千分位），待补、未加载等文字原样显示。
-  const timers = new WeakMap();
-  function roll(node) {
-    const text = node.textContent, m = /^(¥?)([\d,]+(?:\.\d+)?)$/.exec(text.trim());
-    const prev = node.dataset.mzValue === undefined ? 0 : Number(node.dataset.mzValue);
-    if (!m) { delete node.dataset.mzValue; return; }
-    const to = Number(m[2].replace(/,/g, '')), decimals = (m[2].split('.')[1] || '').length;
-    node.dataset.mzValue = to;
-    const from = Number.isFinite(prev) ? prev : 0;
-    if (calm() || from === to) return;
-    cancelAnimationFrame(timers.get(node));
-    const fmt = v => m[1] + v.toLocaleString('zh-CN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    const t0 = performance.now(), dur = 600;
-    const step = t => {
-      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      node.textContent = k < 1 ? fmt(from + (to - from) * e) : text;
-      if (k < 1) timers.set(node, requestAnimationFrame(step));
-    };
-    timers.set(node, requestAnimationFrame(step));
+  // 每组统一字号。先还原、再批量测量、最后一次写回；不逐帧改文字。
+  const groups=[METRICS.map(([id])=>$(id)),['statYearSessions','statYearPeople','statYearHours','statYearSpend'].map($)];
+  function fitAll(){
+    const visible=groups.filter(nodes=>nodes[0]?.offsetWidth);
+    for(const nodes of visible) for(const n of nodes)n.style.fontSize='';
+    const sizes=visible.map(nodes=>{
+      const base=parseFloat(getComputedStyle(nodes[0]).fontSize);
+      const ratio=Math.min(...nodes.map(n=>n.clientWidth/Math.max(n.scrollWidth,1)));
+      return ratio<1 ? Math.max(18,Math.floor(base*ratio))+'px' : '';
+    });
+    visible.forEach((nodes,i)=>nodes.forEach(n=>n.style.fontSize=sizes[i]));
   }
-
-  // 大数字始终一行：放不下时按比例缩小字号（最小 24px），不截断、不换行。
-  const FIT_IDS = ['statSessions', 'statHours', 'statMonthPeople', 'statMonthSpend', 'statYearSessions', 'statYearPeople', 'statYearHours', 'statYearSpend'];
-  // 返回这个数字一行放下所需的字号；同一组四张卡取最小值统一，避免大小参差。
-  function need(node, finalText) {
-    if (!node || !node.offsetParent) return null;
-    node.style.fontSize = '';
-    const box = node.parentElement, room = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight);
-    const shown = node.textContent;
-    if (finalText) node.textContent = finalText;
-    const width = node.scrollWidth, base = parseFloat(getComputedStyle(node).fontSize);
-    if (finalText) node.textContent = shown;
-    return room > 0 && width > room ? Math.max(24, Math.floor(base * room / width)) : base;
-  }
-  const fitAll = () => [FIT_IDS.slice(0, 4), FIT_IDS.slice(4)].forEach(group => {
-    const nodes = group.map($).filter(Boolean);
-    const sizes = nodes.map(n => need(n, n.dataset.mzFinal)).filter(v => v !== null);
-    if (!sizes.length) return;
-    const size = Math.min(...sizes), base = Math.max(...sizes);
-    nodes.forEach(n => { n.style.fontSize = size < base ? size + 'px' : ''; });
-  });
-  let fitTimer;
-  addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 120); });
-
-  const base = renderStats;
-  renderStats = function () {
-    base.apply(this, arguments);
-    try { drawSparks(); drawDeltas(); } catch (err) { console.warn('趋势线未绘制', err); }
-    FIT_IDS.forEach(id => { const n = $(id); if (n) n.dataset.mzFinal = n.textContent; });
+  window.fitHero=fitAll;
+  const grid=document.querySelector('#page-dashboard > .stats-grid');
+  let width=0;
+  new ResizeObserver(([entry])=>{
+    if(width!==entry.contentRect.width) { width=entry.contentRect.width; if(width)fitAll(); }
+  }).observe(grid);
+  window.renderHero = function () {
+    drawSparks();
+    drawDeltas();
     fitAll();
-    METRICS.forEach(([id]) => { const n = $(id); if (n) roll(n); });
   };
-  renderStats();
 })();

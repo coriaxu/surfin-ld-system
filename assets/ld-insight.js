@@ -1,5 +1,5 @@
 /* 「看得见的口径」纯计算：录入预览、指标口径说明、数据来源说明。
- * 只读状态、不写数据；所有数字都走 LDReport.aggregate，与首页、月报、导出同一套算法。
+ * 只读状态、不写数据；培训合计复用 LDReport.training，与首页、月报、导出同一套算法。
  * 浏览器：window.LDInsight；Node 测试：require('./assets/ld-insight.js')。 */
 (function(root,factory){
   const node=typeof module==='object'&&module.exports;
@@ -21,7 +21,7 @@
     const sessions=(state.sessions||[]).filter(s=>s.id!==editingId).concat(isDate(record.date)?[record]:[]);
     return {...state,sessions};
   }
-  function monthTotals(state,month,asOf){return totals(R.aggregate(state,R.period('month',month,asOf)));}
+  function monthTotals(state,month,asOf){return totals(R.training(state,R.period('month',month,asOf)));}
 
   /* 录入一场培训时，保存后会怎样计入。
    * draft: {date,course,project,people,duration}；editingId: 正在编辑的记录 id（新增为空）。 */
@@ -40,7 +40,7 @@
       result.before=before;result.after=next;
       result.delta={sessions:next.sessions-before.sessions,people:diff(next.people,before.people),hours:diff(next.hours,before.hours)};
       const year=month.slice(0,4), yearEnd=asOf.slice(0,4)===year?asOf.slice(0,7):`${year}-12`;
-      const yp=R.period('ytd',yearEnd,asOf), yb=R.aggregate(state,yp), ya=R.aggregate(after,yp);
+      const yp=R.period('ytd',yearEnd,asOf), yb=R.training(state,yp), ya=R.training(after,yp);
       result.year={label:`${year} 年累计`,before:totals(yb),after:totals(ya)};
       if(people===null||duration===null)notes.push({tone:'info',text:`${people===null?'人数':'时长'}还没填：这场照常算 1 场，${people===null?'人次和':''}人时记为「待补」，不按 0 计算。`});
       // 编辑时改了月份：原月份会少一场。

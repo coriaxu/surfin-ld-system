@@ -4,7 +4,8 @@
     const parse=(k,fallback)=>{try{return JSON.parse(storage.getItem(k)) ?? fallback;}catch{return fallback;}};
     let meta=parse(metaKey,{dirty:false,lastLocal:null,lastCloud:null}), base=parse(baseKey,null);
     let timer=null, running=null, lastSnapshot=storage.getItem(key), status=meta.dirty ? 'local' : 'ready', error='';
-    const emit=()=>onChange?.({status,error,...meta,configured:!!(getSettings().enabled && (getSettings().token || getSettings().server))});
+    const configured=settings=>!!(settings.enabled && settings.token && !settings.server);
+    const emit=()=>onChange?.({status,error,...meta,configured:configured(getSettings())});
     const persistMeta=()=>storage.setItem(metaKey,JSON.stringify(meta));
     function acceptRemote(payload, view=payload) {
       const dirty=view!==payload && JSON.stringify(view)!==JSON.stringify(payload);
@@ -21,28 +22,28 @@
     function schedule() {
       clearTimeout(timer);
       const settings=getSettings();
-      if(settings.enabled && (settings.token || settings.server) && meta.dirty) timer=setTimeout(()=>push().catch(()=>{}),delay);
+      if(configured(settings) && meta.dirty) timer=setTimeout(()=>push().catch(()=>{}),delay);
     }
     async function push() {
       if(running) return running;
       clearTimeout(timer);
       const settings={...getSettings()};
-      if(!settings.enabled || (!settings.token&&!settings.server)) throw new Error('当前账号未启用编辑同步');
+      if(!configured(settings)) throw new Error('当前账号未启用编辑同步');
       running=(async()=>{
         status='syncing';error='';emit();
         const local=structuredClone(getState());
-        const url=settings.server?'/api/data':`https://api.github.com/repos/${settings.repo}/contents/${settings.path}`;
-        const headers=settings.server?{Accept:'application/json'}:{Authorization:`token ${settings.token}`,Accept:'application/vnd.github+json'};
+        const url=`https://api.github.com/repos/${settings.repo}/contents/${settings.path}`;
+        const headers={Authorization:`token ${settings.token}`,Accept:'application/vnd.github+json'};
         try {
           const response=await fetcher(url,{headers,cache:'no-store'});
           if(!response.ok) throw new Error(response.status === 401 ? '登录凭证已失效，请更新同步设置' : `读取云端失败（${response.status}）`);
           const file=await response.json();
-          const remote=settings.server?file:JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+          const remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
           if(!base) throw new Error('尚未建立同步基线，请先导出本机副本，再从云端拉取');
           const merged=LDDomain.mergeThreeWay(base,local,remote);
           const bytes=new TextEncoder().encode(JSON.stringify(merged,null,2));
           let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
-          const result=await fetcher(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json',...(settings.server?{'If-Match':response.headers.get('etag')}: {})},body:settings.server?JSON.stringify(merged):JSON.stringify({message:`Sync data - ${new Date().toISOString()}`,content:btoa(binary),sha:file.sha,branch:'main'})});
+          const result=await fetcher(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({message:`Sync data - ${new Date().toISOString()}`,content:btoa(binary),sha:file.sha,branch:'main'})});
           if(!result.ok) throw new Error(result.status===403 ? '当前账号为只读权限，无法提交更改' : result.status===401 ? '登录已过期，请重新登录后重试' : result.status===409 ? '同步期间云端有新修改，请重试' : `同步失败（${result.status}）`);
           // Preserve edits made while this request was in flight.
           const current=structuredClone(getState());

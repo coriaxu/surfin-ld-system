@@ -1,12 +1,13 @@
 /* Application workflows, built on the shared workbench surfaces. */
 (() => {
   const D=LDDomain, $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-  const currentMonth=()=>today().slice(0,7), money=n=>'¥'+Number(n||0).toLocaleString('zh-CN',{maximumFractionDigits:2});
+  const today=LDReport.today, currentMonth=()=>today().slice(0,7);
   const fmt=n=>n===null?'待回收':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
   const el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html!==undefined)n.innerHTML=html;return n;};
   const btn=(label,action,id='',primary=false)=>`<button type="button" class="btn ${primary?'btn-primary':'btn-secondary'} btn-sm" data-action="${action}" data-record="${esc(id)}">${esc(label)}</button>`;
-  const filterState={}, drawers={};let activePage='dashboard', refreshing=false;
+  const filterState={}, drawers={}, motion=window.LDMotion;
+  let activePage='dashboard';
+  let renderSessions, renderExpenses, renderStats;
   document.body.classList.add('workflow-ready');
 
   // Persistent save status distinguishes local durability from remote visibility.
@@ -22,22 +23,38 @@
     }
     document.documentElement.dataset.dataLoad=window.LDLoadInfo.status;
     loadBanner.hidden=!loadUnavailable();
-    loadBanner.textContent=window.LDLoadInfo.status==='failed'?LDDataLoad.FAILURE:'正在加载数据，请稍候…';
+    loadBanner.textContent='正在加载数据，请稍候…';
+    if(window.LDLoadInfo.status==='failed'){
+      loadBanner.textContent='数据加载失败。请检查网络后重新加载，已保存的数据会保留。';
+      loadBanner.insertAdjacentHTML('beforeend',btn('重新加载','retry-load'));
+    }
     info=LDDataLoad.presentation(window.LDLoadInfo,info);
     const labels={'save-error':'本机保存失败',ready:'已载入',local:'本机已保存 · 待同步',syncing:'正在同步…',synced:'云端已同步',error:'同步失败 · 本机已保留',...LDDataLoad.LABELS};
+    if (syncBar.dataset.status!==info.status) window.LDMotion?.fade(syncBar,2);
     syncBar.dataset.status=info.status;
+    if(info.status==='local')labels.local='已存本机 · 待同步';
+    if(info.status==='error')labels.error='同步失败';
+    if(info.status==='syncing')labels.syncing='同步中…';
     const statusLabel=info.status==='snapshot'?`<span class="snapshot-compact">站点快照</span><span class="snapshot-full">${esc(labels.snapshot)}</span>`:esc(labels[info.status] || '已载入');
     syncBar.innerHTML=`<span>${statusLabel}</span>${info.lastCloud?`<time title="最近成功同步：${esc(new Date(info.lastCloud).toLocaleString('zh-CN'))}">${new Date(info.lastCloud).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</time>`:''}${info.status==='error'?btn('重试','retry-sync'):''}`;
     syncBar.title=info.status==='snapshot'?LDDataLoad.SNAPSHOT_TITLE:info.error || (info.lastLocal?'本机保存：'+new Date(info.lastLocal).toLocaleString('zh-CN'):'');
-    if($('syncBtnText'))$('syncBtnText').textContent='同步设置';
     if($('syncLastTime'))$('syncLastTime').textContent=info.lastCloud?new Date(info.lastCloud).toLocaleString('zh-CN'):'尚未成功同步';
     const box=$('syncStatusBox');
     if(box){box.className='sync-status';box.textContent=labels[info.status]+(info.error?'：'+info.error:'');}
   }
   document.addEventListener('ld-sync-state',e=>syncStatus(e.detail));syncController.emit();
-  document.addEventListener('ld-load-state',()=>{syncStatus(syncController.getStatus());renderStats();if(['monthly','annual'].includes(activePage))renderMonthly();});
-  const syncSettingsUpdate=updateSyncUI;
-  updateSyncUI=function(){syncSettingsUpdate();syncController.emit();};
+  document.addEventListener('submit',e=>{
+    if(!loadUnavailable()||!e.target.closest('.record-drawer,#financeModal'))return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    showToast(window.LDLoadInfo.status==='failed'?'数据加载失败，请先重新加载再保存':'正在加载数据，请稍后再保存','error');
+  },true);
+  document.addEventListener('ld-load-state',()=>{
+    $('mainContent').setAttribute('aria-busy',String(window.LDLoadInfo.status==='loading'));
+    invalidate();
+    syncStatus(syncController.getStatus());
+    if (window.LDLoadInfo.status !== 'loading') renderCurrentPage();
+  });
 
   function card(title,body,id,actions='') {const c=el('section','card',`<div class="card-header"><h2 class="card-title">${title}</h2>${actions}</div><div class="card-body">${body}</div>`);if(id)c.id=id;return c;}
   // Readable dates for summaries; tables keep ISO dates for scanning and sorting.
@@ -49,8 +66,7 @@
   const annualPage=createPage('annual','年度总结');
   const closeoutPage=createPage('closeout','结项报告');
   const subbar=el('nav','module-tabs');subbar.setAttribute('aria-label','模块导航');$('mainContent').prepend(subbar);
-  const legacyNav=document.querySelector('.sidebar-nav');legacyNav.hidden=true;legacyNav.id='legacyNav';
-  const mainNav=el('nav','sidebar-nav primary-navigation');mainNav.setAttribute('aria-label','主导航');legacyNav.after(mainNav);
+  const mainNav=document.querySelector('.primary-navigation');
   const groups={
     overview:{label:'工作总览',icon:'<rect x="3.5" y="3.5" width="7" height="8" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.8"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.8"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.8"/>',pages:[['dashboard','工作总览']]},
     records:{label:'台账',icon:'<rect x="4.5" y="3.5" width="15" height="17" rx="2.2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',pages:[['training','培训场次'],['aiknowledge','AI 内容'],['finance','金融百科'],['budget','开销']]},
@@ -62,18 +78,40 @@
     const b=el('button','primary-nav',`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${g.icon}</svg><span>${g.label}</span>`);b.type='button';b.dataset.group=key;b.addEventListener('click',()=>navigate(g.pages[0][0]));mainNav.append(b);
   }
   function groupFor(page){return Object.keys(groups).find(key=>groups[key].pages.some(p=>p[0]===page)) || 'overview';}
-  function updateRoute(page) {
+  function navigate(page) {
+    const from=activePage, previousGroup=groupFor(from);
+    $('excelLabel').textContent=['dashboard','monthly','annual'].includes(page)?'导出本期 Excel':'导出全部培训与费用';
+    showPage(page);
     activePage=page;document.body.dataset.page=page;const key=groupFor(page);
     mainNav.querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.group===key);b.setAttribute('aria-current',b.dataset.group===key?'page':'false');});
-    subbar.innerHTML=groups[key].pages.map(([id,label])=>`<button class="module-tab ${id===page?'active':''}" data-action="navigate" data-record="${id}" aria-current="${id===page?'page':'false'}">${label}</button>`).join('');
+    // 同组内保留按钮和键盘焦点，选中标记才能从原位接续。
+    if(subbar.dataset.group!==key){
+      subbar.dataset.group=key;
+      subbar.innerHTML=groups[key].pages.map(([id,label])=>`<button class="module-tab" data-action="navigate" data-record="${id}">${label}</button>`).join('');
+    }
+    subbar.querySelectorAll('button').forEach(b=>{
+      const active=b.dataset.record===page;
+      b.classList.toggle('active',active);
+      b.setAttribute('aria-current',active?'page':'false');
+    });
     subbar.hidden=groups[key].pages.length===1;
     $('sidebar').classList.remove('open');document.querySelector('.sidebar-scrim')?.classList.remove('visible');
+    $('sidebarOpen').setAttribute('aria-expanded','false');
+    window.scrollTo({top:0,behavior:'instant'});
     if(page==='budget')switchBudgetTab('expense-list');
-    if(page==='finance')switchFinanceView('stats');
-    if(page==='monthly'||page==='annual'){renderMonthly();renderStats();}
-    if(page==='dashboard'&&window.getDashboardAggregate){renderStats();renderCharts();renderOverview();}
-    if(page==='projects')renderProjects();
-    if(page==='closeout')renderCloseout();
+    if(page==='finance')switchFinanceView('stats',false);
+    else renderCurrentPage();
+    if(page!==from){
+      const index=id=>groups[key].pages.findIndex(([p])=>p===id);
+      const direction=key===previousGroup?Math.sign(index(page)-index(from)):0;
+      motion.enter($('page-'+page),direction);
+      motion.fade($('pageTitle'));
+      const tab=subbar.querySelector('.active');
+      if(!subbar.hidden && subbar.scrollWidth>subbar.clientWidth){
+        const left=tab.offsetLeft, right=left+tab.offsetWidth;
+        if(left<subbar.scrollLeft || right>subbar.scrollLeft+subbar.clientWidth)subbar.scrollLeft=left-10;
+      }
+    }
   }
   // 结项报告：手写结论在前，系统记录在后；数字口径与月度/年度总结一致。
   function renderCloseout(){
@@ -93,23 +131,15 @@
         <div class="closeout-links">${links}</div></div></section>`;
     }).join('');
   }
-  function navigate(page) {
-    const original=document.querySelector(`#legacyNav [data-page="${page}"]`);
-    if(original){original.click();return;}
-    document.querySelectorAll('.page').forEach(n=>n.classList.toggle('active',n.id==='page-'+page));
-    $('pageTitle').textContent=pageTitles[page];updateRoute(page);window.scrollTo({top:0,behavior:'instant'});
-  }
-  document.querySelectorAll('#legacyNav .nav-item').forEach(n=>n.addEventListener('click',()=>updateRoute(n.dataset.page)));
-  updateRoute('dashboard');
-
   // Common table filters: searches do not modify the underlying records.
   function addFilters(key,tableId,fields,{year=false,project=false,status=false}={}) {
     const table=$(tableId).closest('table'), wrap=table.closest('.table-wrap') || table.parentElement;
     const bar=el('div','record-filters',`<label>搜索<input type="search" data-filter="query" placeholder="${{sessions:'课程、讲师或备注',expenses:'用途说明或分类'}[key]||'期数、主题或备注'}"></label><label>${year?'年份':'月份'}<input type="${year?'number':'month'}" data-filter="period" ${year?'placeholder="全部年份" min="2000" max="2100"':''}></label>${project?'<label>项目<select data-filter="project"><option value="">全部项目</option></select></label>':''}${status?'<label>状态<select data-filter="status"><option value="">全部状态</option><option value="pending">待回收</option><option value="review">待核对</option><option value="collected">已回收</option><option value="draft">制作中</option></select></label>':''}<button class="btn btn-secondary" type="button" data-reset>清除筛选</button>`);
+    if (key==='expenses') bar.querySelector('[data-filter=period]').parentElement.firstChild.textContent='归属月份';
     wrap.before(bar);const pager=el('div','table-pagination');wrap.after(pager);
     filterState[key]={query:'',period:'',project:'',status:'',page:1,fields,bar,pager};
-    bar.addEventListener('input',e=>{if(e.target.dataset.filter){filterState[key][e.target.dataset.filter]=e.target.value;filterState[key].page=1;refreshTables();}});
-    bar.querySelector('[data-reset]').addEventListener('click',()=>{bar.querySelectorAll('input,select').forEach(n=>n.value='');Object.assign(filterState[key],{query:'',period:'',project:'',status:'',page:1});refreshTables();});
+    bar.addEventListener('input',e=>{if(e.target.dataset.filter){filterState[key][e.target.dataset.filter]=e.target.value;filterState[key].page=1;tables[key]();}});
+    bar.querySelector('[data-reset]').addEventListener('click',()=>{bar.querySelectorAll('input,select').forEach(n=>n.value='');Object.assign(filterState[key],{query:'',period:'',project:'',status:'',page:1});tables[key]();});
   }
   function records(key,source) {
     const f=filterState[key];if(!f)return source;
@@ -117,14 +147,22 @@
     if(f.project)result=result.filter(s=>matchesTrainingProject(s,f.project));
     if(f.status)result=result.filter(s=>key==='stations'?D.stationMetric(s).status===f.status:(f.status==='collected'?'complete':f.status)===D.financeStatus(s).key);
     const pages=Math.max(1,Math.ceil(result.length/20));f.page=Math.min(f.page,pages);
-    f.pager.innerHTML=`<span>共 ${result.length} 条 · 第 ${f.page} / ${pages} 页</span>${btn('上一页','page-prev',key)}${btn('下一页','page-next',key)}`;
-    f.pager.querySelector('[data-action="page-prev"]').disabled=f.page===1;f.pager.querySelector('[data-action="page-next"]').disabled=f.page===pages;
+    f.pager.hidden=pages===1;
+    if(pages>1){
+      f.pager.innerHTML=`<span>共 ${result.length} 条 · 第 ${f.page} / ${pages} 页</span>${btn('上一页','page-prev',key)}${btn('下一页','page-next',key)}`;
+      f.pager.querySelector('[data-action="page-prev"]').disabled=f.page===1;
+      f.pager.querySelector('[data-action="page-next"]').disabled=f.page===pages;
+    }
     f.result=result;
     return result.slice((f.page-1)*20,f.page*20);
   }
   const actions=(kind,id,copy=false)=>`<div class="actions-row">${btn('编辑','edit-'+kind,id)}${copy?btn('复制','copy-session',id):''}<button type="button" class="btn btn-delete" data-action="delete-${kind}" data-record="${esc(id)}">删除</button></div>`;
   function rows(tbody,data,columns,render){
-    const tb=$(tbody);tb.innerHTML=data.length?data.map(render).join(''):`<tr><td class="empty-cell" colspan="${columns}">暂无匹配记录</td></tr>`;
+    const tb=$(tbody);
+    const filtered=tb.closest('.card')?.querySelector('.record-filters :is(input,select):not([type=hidden])');
+    const searching=filtered && [...filtered.closest('.record-filters').querySelectorAll('[data-filter]')].some(input=>input.value);
+    const empty=searching?'没有符合条件的记录，试试清除筛选。':'还没有记录';
+    tb.innerHTML=data.length?data.map(render).join(''):`<tr><td class="empty-cell" colspan="${columns}">${empty}</td></tr>`;
     // 手机端卡片布局：把表头写进每个单元格的 data-label，CSS 在窄屏下显示为“字段：值”。
     const table=tb.closest('table');table.classList.add('card-table');
     const heads=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
@@ -151,8 +189,8 @@
     const sessionCard=table.closest('.card'),sessionAdd=sessionCard?.querySelector(':scope > .card-header > .btn-primary');
     if(sessionAdd){filterState.sessions.bar.append(sessionAdd);sessionCard.classList.add('is-headless');}
     const cal=el('div','tv-cal');cal.id='sessionCalendar';cal.style.display='none';filterState.sessions.pager.after(cal);
-    seg.addEventListener('click',e=>{const b=e.target.closest('[data-tv-view]');if(!b)return;tvView=b.dataset.tvView;seg.querySelectorAll('button').forEach(x=>{x.classList.toggle('is-active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderSessions();});
-    cal.addEventListener('click',e=>{const b=e.target.closest('[data-tv-month]');if(!b)return;const v=b.dataset.tvMonth;tvMonth=v==='today'?currentMonth():TV.shiftMonth(tvMonth,Number(v));renderSessions();});
+    seg.addEventListener('click',e=>{const b=e.target.closest('[data-tv-view]');if(!b||tvView===b.dataset.tvView)return;tvView=b.dataset.tvView;seg.querySelectorAll('button').forEach(x=>{x.classList.toggle('is-active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderSessionCalendar();motion.enter(tvView==='week'?cal:table.closest('.table-wrap'),tvView==='week'?1:-1);});
+    cal.addEventListener('click',e=>{const b=e.target.closest('[data-tv-month]');if(!b)return;const v=b.dataset.tvMonth;tvMonth=v==='today'?currentMonth():TV.shiftMonth(tvMonth,Number(v));renderSessionCalendar();cal.querySelector('[data-tv-month="'+v+'"]')?.focus({preventScroll:true});motion.enter(cal.lastElementChild, Math.sign(Number(v))||0);});
   })();
   function renderSessionCalendar(){
     const f=filterState.sessions,cal=$('sessionCalendar'),wrap=$('sessionTable').closest('.table-wrap')||$('sessionTable').closest('table').parentElement,week=tvView==='week';
@@ -165,9 +203,11 @@
   }
   renderSessions=function(){
     const options=filterState.sessions.bar.querySelector('select');const selected=options.value;
-    const choices=trainingProjectOptions(state);
-    options.innerHTML='<option value="">全部项目</option>'+choices.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');options.value=trainingProjectName(filterState.sessions.project||selected);
-    rows('sessionTable',records('sessions',[...state.sessions].sort((a,b)=>String(b.date).localeCompare(a.date))),9,s=>{
+    const choices=filterState.sessions.choices??=trainingProjectOptions(state);
+    if(!filterState.sessions.sorted) options.innerHTML='<option value="">全部项目</option>'+choices.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+    options.value=trainingProjectName(filterState.sessions.project||selected);
+    const sorted=filterState.sessions.sorted??=[...state.sessions].sort((a,b)=>String(b.date).localeCompare(a.date));
+    rows('sessionTable',records('sessions',sorted),9,s=>{
       const split=TV.splitOneOnOne(s.course),plan=!!s.date&&s.date>today(),cls=[split.one?'tv-quiet':'',plan?'tv-plan':''].filter(Boolean).join(' ');
       return `<tr data-week="${esc(TV.weekStart(s.date))}"${cls?` class="${cls}"`:''}><td class="tv-date">${esc(s.date)}<span class="tv-wd">${weekday(s.date)}</span></td><td>${split.one?`<span class="tv-k1">1v1</span>${esc(split.rest)}`:esc(s.course)}${plan?'<span class="tv-chip">计划</span>':''}${s.source==='ai_share'?'<small class="record-note">来自 AI 分享月</small>':''}</td><td>${s.project?`<span class="tv-tag tone-${TV.tone(s.project)}">${esc(s.project)}</span>`:'—'}</td><td>${esc(s.lecturer)}</td><td class="tv-c">${fmt(D.number(s.people))}</td><td class="tv-c">${fmt(D.number(s.duration))} h</td><td class="tv-c tv-hrs">${D.number(s.people)===null || D.number(s.duration)===null?'待补录':fmt(s.people*s.duration)}</td><td>${esc(s.note || '—')}</td><td>${actions('session',s.id,true)}</td></tr>`;
     });
@@ -183,34 +223,28 @@
     const scope=[f.period||'全部月份',choices.find(o=>o.value===f.project)?.label||f.project||'全部项目',f.query?`含“${f.query}”`:''].filter(Boolean).join(' · ');
     const table=$('sessionTable').closest('table');let foot=table.querySelector('tfoot');if(!foot){foot=document.createElement('tfoot');table.append(foot);}
     renderSessionCalendar();
-    foot.innerHTML=list.length?`<tr class="table-total"><td data-label="筛选合计">筛选合计</td><td colspan="3">${esc(scope)} · ${list.length} 条${missing?` · ${missing} 条待补`:''}</td><td data-label="人次">${fmt(people)}</td><td></td><td data-label="人时">${fmt(Math.round(hours*100)/100)}</td><td colspan="2"></td></tr>`:'';
-    for(const [input,field] of [['sessionProject','project'],['sessionLecturer','lecturer']]){
-      let list=$(input+'-suggestions');if(!list){list=el('datalist');list.id=input+'-suggestions';document.body.append(list);$(input).setAttribute('list',list.id);}
-      list.innerHTML=[...new Set(state.sessions.map(s=>s[field]).filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');
-    }
+    foot.innerHTML=list.length?`<tr class="table-total"><td>筛选合计</td><td colspan="3">${esc(scope)} · ${list.length} 条${missing?` · ${missing} 条待补`:''}</td><td data-label="人次">${fmt(people)}</td><td></td><td data-label="人时">${fmt(Math.round(hours*100)/100)}</td><td colspan="2"></td></tr>`:'';
   };
-  renderExpenses=function(){rows('expenseTable',records('expenses',[...(state.expenses||[])].sort((a,b)=>String(b.date).localeCompare(a.date))),6,s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.month)}</td><td>${s.type==='special'?'特殊项目':'常规项目'}</td><td>${money(s.amount)}</td><td>${esc(s.desc)}</td><td>${actions('expense',s.id)}</td></tr>`);renderExpenseSummary();};
+  renderExpenses=function(){rows('expenseTable',records('expenses',[...(state.expenses||[])].sort((a,b)=>String(b.date).localeCompare(a.date))),6,s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.month)}</td><td>${s.type==='special'?'特殊项目':'常规项目'}</td><td>${R.money(D.number(s.amount))}${s.date>today()?'<small class="record-note">尚未计入实际支出</small>':''}</td><td>${esc(s.desc)}</td><td>${actions('expense',s.id)}</td></tr>`);renderExpenseSummary();};
   // AI 广播站：与培训明细同一套表格样式——日期带星期、类型浅色标签、数字列居中；按月分组，组头给出期数与平均查看率。
   const STATION_CAT={news:['AI 新闻','t4'],tool:['AI 工具','t3'],paper:['AI 论文','t1'],thought:['AI 思考','t2'],mixed:['综合','past']};
-  renderStations=function(){rows('stationTable',records('stations',[...state.aiStations].sort((a,b)=>b.episode-a.episode)),9,s=>{const m=D.stationMetric(s),[cat,tone]=STATION_CAT[s.category]||STATION_CAT.mixed;return `<tr data-month="${esc(String(s.date||'').slice(0,7))}"><td class="tv-ep">${esc(D.stationLabel(s))}</td><td class="tv-date">${esc(s.date)}<span class="tv-wd">${weekday(s.date)}</span></td><td>${esc(s.title)}</td><td><span class="tv-tag tone-${tone}">${esc(cat)}</span></td><td class="tv-c">${m.status==='collected'?fmt(s.views):'—'}</td><td class="tv-c">${fmt(D.number(s.total))}</td><td class="tv-c tv-hrs"><span class="data-state ${m.status}">${m.label}</span></td><td>${esc(s.note||'—')}</td><td>${actions('station',s.id)}</td></tr>`;});
+  const renderStations=function(){rows('stationTable',records('stations',[...state.aiStations].sort((a,b)=>b.episode-a.episode)),9,s=>{const m=D.stationMetric(s),[cat,tone]=STATION_CAT[s.category]||STATION_CAT.mixed;return `<tr data-month="${esc(String(s.date||'').slice(0,7))}"><td class="tv-ep">${esc(D.stationLabel(s))}</td><td class="tv-date">${esc(s.date)}<span class="tv-wd">${weekday(s.date)}</span></td><td>${esc(s.title)}</td><td><span class="tv-tag tone-${tone}">${esc(cat)}</span></td><td class="tv-c">${m.status==='collected'?fmt(s.views):'—'}</td><td class="tv-c">${fmt(D.number(s.total))}</td><td class="tv-c tv-hrs"><span class="data-state ${m.status}">${m.label}</span></td><td>${esc(s.note||'—')}</td><td>${actions('station',s.id)}</td></tr>`;});
     const byMonth=new Map();for(const s of filterState.stations.result||[]){const k=String(s.date||'').slice(0,7);if(!byMonth.has(k))byMonth.set(k,[]);byMonth.get(k).push(s);}
     const seen=new Set();$('stationTable').querySelectorAll('tr[data-month]').forEach(tr=>{const k=tr.dataset.month;if(seen.has(k))return;seen.add(k);const list=byMonth.get(k)||[],rates=list.map(s=>D.stationMetric(s).value).filter(v=>v!==null),pending=list.length-rates.length,avg=rates.length?Math.round(rates.reduce((a,b)=>a+b,0)/rates.length*10)/10:null;
       tr.before(el('tr','tv-week',`<td colspan="9"><span class="tv-week-title">${k?`${k.slice(0,4)} · ${Number(k.slice(5))} 月`:'未填日期'}${k&&k===currentMonth()?'<em>本月</em>':''}</span><span class="tv-week-sum">${list.length} 期${avg!==null?` · 平均查看率 <b>${avg}%</b>`:''}${pending?` · ${pending} 期待回收`:''}</span></td>`));});
     renderAIOverview('station');};
   // AI 分享月：维度与台账「培训场次」一致（讲师、人数、时长、总人时），期数按日期连续编号；分享月记录与培训记录里的分享一起列出。
-  renderShares=function(){rows('shareTable',records('shares',D.shareEvents(state)),9,s=>{const h=s.people===null||s.minutes===null?null:Math.round(s.people*s.minutes/60*100)/100,plan=!!s.date&&s.date>today();return `<tr${plan?' class="tv-plan"':''}><td class="tv-ep">${s.episode?`第 ${esc(s.episode)} 期`:'—'}</td><td class="tv-date">${esc(s.date||'日期待补')}<span class="tv-wd">${weekday(s.date)}</span></td><td>${esc(s.title)}${plan?'<span class="tv-chip">计划</span>':''}${/^https?:\/\//.test(s.materialUrl||'')?`<a class="record-note" target="_blank" rel="noopener" href="${esc(s.materialUrl)}">查看分享资料 ↗</a>`:''}</td><td>${esc(s.lecturer||'—')}</td><td class="tv-c">${s.people===null?'待补录':fmt(s.people)}</td><td class="tv-c">${s.minutes===null?'待补录':fmt(Math.round(s.minutes/60*100)/100)+' h'}</td><td class="tv-c tv-hrs">${h===null?'待补录':fmt(h)}</td><td>${esc(s.note||'—')}</td><td>${actions(s.kind,s.id)}</td></tr>`;});
+  const renderShares=function(){rows('shareTable',records('shares',D.shareEvents(state)),9,s=>{const h=s.people===null||s.minutes===null?null:Math.round(s.people*s.minutes/60*100)/100,plan=!!s.date&&s.date>today();return `<tr${plan?' class="tv-plan"':''}><td class="tv-ep">${s.episode?`第 ${esc(s.episode)} 期`:'—'}</td><td class="tv-date">${esc(s.date||'日期待补')}<span class="tv-wd">${weekday(s.date)}</span></td><td>${esc(s.title)}${plan?'<span class="tv-chip">计划</span>':''}${/^https?:\/\//.test(s.materialUrl||'')?`<a class="record-note" target="_blank" rel="noopener" href="${esc(s.materialUrl)}">查看分享资料 ↗</a>`:''}</td><td>${esc(s.lecturer||'—')}</td><td class="tv-c">${s.people===null?'待补录':fmt(s.people)}</td><td class="tv-c">${s.minutes===null?'待补录':fmt(Math.round(s.minutes/60*100)/100)+' h'}</td><td class="tv-c tv-hrs">${h===null?'待补录':fmt(h)}</td><td>${esc(s.note||'—')}</td><td>${actions(s.kind,s.id)}</td></tr>`;});
     // 筛选合计：与培训场次同一口径，人数或时长缺失的场次只计条数。
     const list=filterState.shares.result||[],known=list.filter(x=>x.people!==null&&x.minutes!==null),people=list.reduce((n,x)=>n+(x.people??0),0),hours=known.reduce((n,x)=>n+x.people*x.minutes/60,0),missing=list.length-known.length,f=filterState.shares;
     const table=$('shareTable').closest('table');let foot=table.querySelector('tfoot');if(!foot){foot=document.createElement('tfoot');table.append(foot);}
-    foot.innerHTML=list.length?`<tr class="table-total"><td data-label="筛选合计">筛选合计</td><td colspan="3">${esc([f.period||'全部年份',f.query?`含“${f.query}”`:''].filter(Boolean).join(' · '))} · ${list.length} 场${missing?` · ${missing} 场待补`:''}</td><td data-label="人次">${fmt(people)}</td><td></td><td data-label="人时">${fmt(Math.round(hours*100)/100)}</td><td colspan="2"></td></tr>`:'';
+    foot.innerHTML=list.length?`<tr class="table-total"><td>筛选合计</td><td colspan="3">${esc([f.period||'全部年份',f.query?`含“${f.query}”`:''].filter(Boolean).join(' · '))} · ${list.length} 场${missing?` · ${missing} 场待补`:''}</td><td data-label="人次">${fmt(people)}</td><td></td><td data-label="人时">${fmt(Math.round(hours*100)/100)}</td><td colspan="2"></td></tr>`:'';
     renderAIOverview('share');};
   $('financeStatsTable').closest('table').querySelector('thead').innerHTML='<tr>'+['期数','主题','发布日期','状态','已读人数','查看率','下载人数','下载率','操作'].map(v=>'<th>'+v+'</th>').join('')+'</tr>';
-  renderFinanceStatsTable=function(){rows('financeStatsTable',records('finance',[...(state.financeWiki||[])].sort((a,b)=>b.episode-a.episode)),9,s=>{const m=D.financeStatus(s),r=D.financeMetric(s,'read'),d=D.financeMetric(s,'downloads'),pendingRate=m.key==='review'?'待核对':'待回收';return `<tr><td>第 ${esc(s.episode)} 期</td><td>${esc(s.title)}</td><td>${esc(s.date||'待定')}</td><td><span class="data-state ${m.key}">${m.label}</span></td><td>${fmt(D.number(s.read))}</td><td>${r===null?pendingRate:r+'%'}</td><td>${fmt(D.number(s.downloads))}</td><td>${d===null?pendingRate:d+'%'}</td><td>${actions('finance',s.id)}</td></tr>`;});};
-  const financeTitle=financeTaskTemplate.find(s=>s.stage==='copy');financeTitle.name='宣发文案';
+  const renderFinanceStatsTable=function(){rows('financeStatsTable',records('finance',[...(state.financeWiki||[])].sort((a,b)=>b.episode-a.episode)),9,s=>{const m=D.financeStatus(s),r=D.financeMetric(s,'read'),d=D.financeMetric(s,'downloads'),pendingRate=m.key==='review'?'待核对':'待回收';return `<tr><td>第 ${esc(s.episode)} 期</td><td>${esc(s.title)}</td><td>${esc(s.date||'待定')}</td><td><span class="data-state ${m.key}">${m.label}</span></td><td>${fmt(D.number(s.read))}</td><td>${r===null?pendingRate:r+'%'}</td><td>${fmt(D.number(s.downloads))}</td><td>${d===null?pendingRate:d+'%'}</td><td>${actions('finance',s.id)}</td></tr>`;});};
   document.querySelector('[data-stage="copy"] .kanban-column-header span').textContent='宣发文案';
   document.querySelector('[data-stage="data"] .kanban-column-header span').textContent='已发布';
-  getFinanceStage=function(item){if(D.financeStatus(item).key!=='draft')return 'data';for(const step of financeTaskTemplate.filter(s=>s.stage!=='data'))if(!item.workflow?.[step.stage] || step.stage==='publish')return step.stage;return 'publish';};
-  renderFinanceHeatmap=function(){const container=$('financeTimeline');if(!container)return;const list=state.financeWiki||[],published=list.filter(s=>D.financeStatus(s).key!=='draft'),valid=published.map(s=>D.financeMetric(s,'read')).filter(n=>n!==null),pending=published.filter(s=>['pending','review'].includes(D.financeStatus(s).key));container.innerHTML=`<div class="compact-metrics"><div><strong>${published.length} / ${list.length}</strong><span>已发布期数</span></div><div><strong>${valid.length?(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1)+'%':'—'}</strong><span>平均查看率 · ${valid.length} 期已回收</span></div><div><strong>${pending.length}</strong><span>已发布 · 待回收或核对</span></div></div>`;};
+  const renderFinanceHeatmap=function(){const container=$('financeTimeline');if(!container)return;const list=state.financeWiki||[],published=list.filter(s=>D.financeStatus(s).key!=='draft'),valid=published.map(s=>D.financeMetric(s,'read')).filter(n=>n!==null),pending=published.filter(s=>['pending','review'].includes(D.financeStatus(s).key));container.innerHTML=`<div class="compact-metrics"><div><strong>${published.length} / ${list.length}</strong><span>已发布期数</span></div><div><strong>${valid.length?(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1)+'%':'—'}</strong><span>平均查看率 · ${valid.length} 期已回收</span></div><div><strong>${pending.length}</strong><span>已发布 · 待回收或核对</span></div></div>`;};
 
   // AI record drawers keep primary fields compact; workflows remain available on demand.
   function makeAIDrawer(kind) {
@@ -220,33 +254,55 @@
     drawer.setAttribute('aria-label',title);drawer.querySelector('.modal-body').append(form);document.body.append(drawer);drawers[kind]=drawer;
     drawer.querySelector('.modal-close').onclick=()=>drawer.close();
     const cancel=el('button','btn btn-secondary','取消');cancel.type='button';cancel.onclick=()=>drawer.close();form.querySelector('.form-footer').prepend(cancel);
-    form.addEventListener('reset',()=>{if(drawer.open)queueMicrotask(()=>drawer.close());});
-    const details=el('details','optional-fields','<summary>分类与备注</summary>');const grid=form.querySelector('.form-grid');
-    [kind==='station'?'stationCategory':null,kind+'Note'].filter(Boolean).forEach(id=>details.append($(id).closest('.form-group')));grid.append(details);
-    const last=el('button','btn btn-secondary btn-sm','沿用上一期总人数');last.type='button';$(kind+'Total').after(last);
-    last.onclick=()=>{const list=kind==='station'?state.aiStations:state.aiShares;const ep=Number($(kind+'Episode').value);const previous=[...list].filter(s=>!s.special && s.episode<ep && D.number(s.total)>0).sort((a,b)=>b.episode-a.episode)[0];if(!previous){showToast('没有可沿用的上一期总人数','info');return;}$(kind+'Total').value=previous.total;$(kind+'Total').dispatchEvent(new Event('input',{bubbles:true}));showToast(`已沿用第 ${previous.episode} 期总人数，请确认本期范围`,'info');};
-    const note=el('p','field-help','回收数据可稍后补录；留空会显示“待回收”。');grid.before(note);
+    const details=el('details','optional-fields',`<summary>${kind==='station'?'分类与备注':'备注、制作期号与总人数'}</summary>`);
+    const grid=form.querySelector('.form-grid');
+    details.append($(kind+'Note').closest('.form-group'));
+    if (kind==='station') {
+      details.prepend($('stationCategory').closest('.form-group'));
+      const last=el('button','btn btn-secondary btn-sm','沿用上一期总人数');
+      last.type='button';
+      $('stationTotal').after(last);
+      last.onclick=()=>{
+        const ep=Number($('stationEpisode').value);
+        const previous=state.aiStations.filter(s=>!s.special && s.episode<ep && D.number(s.total)>0).sort((a,b)=>b.episode-a.episode)[0];
+        if(!previous)return showToast('没有可沿用的上一期总人数','info');
+        $('stationTotal').value=previous.total;
+        updateStationViewsHint();
+        showToast(`已沿用第 ${previous.episode} 期总人数，请确认本期范围`,'info');
+      };
+    } else {
+      details.append($('shareEpisode').closest('.form-group'),$('shareTotal').closest('.form-group'));
+      details.append(el('p','field-help','制作期号用于查找制作步骤。台账和汇报按分享日期自动排期。'));
+    }
+    grid.append(details);
+    grid.before(el('p','field-help',kind==='station'?'查看数据可以稍后补录。':'人数和时长可以稍后补录。填齐后，系统会把这场分享计入培训台账。'));
     return drawer;
   }
   makeAIDrawer('station');makeAIDrawer('share');
-  ['shareAttendees','shareTotal','shareDuration'].forEach(id=>$(id).required=false);
   const material=el('div','form-group span-full','<label class="form-label" for="shareMaterialUrl">资料链接</label><input type="url" id="shareMaterialUrl" placeholder="选填，可供查看分享材料">');$('shareForm').querySelector('.form-grid').append(material);
-  window.newStationEpisode=()=>{resetStationForm();stationEpisode.value=Math.max(0,...state.aiStations.filter(s=>!s.special).map(s=>s.episode))+1;stationDate.value=today();drawers.station.showModal();stationTitle.focus();};
-  window.newShareEpisode=()=>{resetShareForm();shareEpisode.value=D.shareEvents(state).filter(e=>e.date).length+1;shareDate.value=today();drawers.share.showModal();shareTitle.focus();};
-  window.editStation=id=>{const s=state.aiStations.find(s=>s.id===id);if(!s)return;stationId.value=s.id;stationEpisode.value=s.episode;stationDate.value=s.date;stationTitle.value=s.title;stationTotal.value=s.total??'';stationCategory.value=s.category||'mixed';stationNote.value=s.note||'';const m=D.stationMetric(s);stationUnviewed.value=m.status==='collected'?s.total-s.views:'';updateStationViewsHint();drawers.station.showModal();};
+  window.newStationEpisode=()=>{resetStationForm();stationEpisode.step='1';stationEpisode.value=Math.max(0,...state.aiStations.filter(s=>!s.special).map(s=>s.episode))+1;stationDate.value=today();drawers.station.showModal();stationTitle.focus();};
+  window.newShareEpisode=()=>{
+    resetShareForm();
+    const count=D.shareEvents(state).filter(e=>e.date).length;
+    shareEpisode.value=Math.max(count,...state.aiShares.map(s=>D.number(s.episode)??0))+1;
+    shareDate.value=today();
+    drawers.share.showModal();
+    shareTitle.focus();
+  };
+  window.editStation=id=>{const s=state.aiStations.find(s=>s.id===id);if(!s)return;stationId.value=s.id;stationEpisode.step=s.special?'any':'1';stationEpisode.value=s.episode;stationDate.value=s.date;stationTitle.value=s.title;stationTotal.value=s.total??'';stationCategory.value=s.category||'mixed';stationNote.value=s.note||'';const m=D.stationMetric(s);stationUnviewed.value=m.status==='collected'?s.total-s.views:'';updateStationViewsHint();drawers.station.showModal();};
   window.editShare=id=>{const s=state.aiShares.find(s=>s.id===id);if(!s)return;for(const [field,key] of [['Id','id'],['Episode','episode'],['Date','date'],['Title','title'],['Attendees','attendees'],['Total','total'],['Duration','duration'],['Note','note'],['MaterialUrl','materialUrl']])$('share'+field).value=s[key]??'';drawers.share.showModal();};
   const existingSessionEdit=window.editSession;
   const deleteSessionOriginal=window.deleteSession;window.deleteSession=id=>{const record=state.sessions.find(s=>s.id===id);if(record?.source==='ai_share'){const share=state.aiShares.find(s=>s.id===record.sourceId||s.linkedSessionId===id);if(share){deleteShare(share.id);return;}}deleteSessionOriginal(id);};
-  window.editSession=id=>{const record=state.sessions.find(s=>s.id===id);if(record?.source==='ai_share'){const share=state.aiShares.find(s=>s.id===record.sourceId || s.linkedSessionId===record.id);if(share){navigate('aiknowledge');document.querySelector('.ai-tab[data-tab="share"]').click();editShare(share.id);return;}}existingSessionEdit(id);};
+  window.editSession=id=>{const record=state.sessions.find(s=>s.id===id);if(record?.source==='ai_share'){const share=state.aiShares.find(s=>s.id===record.sourceId || s.linkedSessionId===record.id);if(share){editShare(share.id);return;}}existingSessionEdit(id);};
   function copySession(id){const s=state.sessions.find(s=>s.id===id);if(!s)return;existingSessionEdit(id);sessionId.value='';sessionDate.value=today();$('sessionForm-heading').textContent='复制培训记录';showToast('已复制为新记录，请核对日期与人数','info');}
   function setupAIPanel(kind){
     const panel=$('panel-'+kind),workflow=panel.querySelector('.ai-kanban-card');
     const fold=el('details','workflow-fold','<summary>查看制作流程与历史步骤</summary>');fold.append(workflow);panel.append(fold);
     const chart=$(kind+'Chart').closest('.card');panel.prepend(chart);
-    const overview=card(kind==='station'?'AI 广播站':'AI 分享月',`<div id="${kind}Overview"></div>`,kind+'OverviewCard',btn('＋ 新增一期','new-'+kind,'',true));panel.prepend(overview);
+    const overview=card(kind==='station'?'AI 广播站':'AI 分享月',`<div id="${kind}Overview"></div>`,kind+'OverviewCard',btn(kind==='station'?'＋ 新增一期':'＋ 新增分享','new-'+kind,'',true));panel.prepend(overview);
     panel.querySelectorAll('.ai-top-grid').forEach(n=>{if(!n.children.length)n.remove();});
     if(kind==='station')$('stationChart').closest('.card').classList.add('compact-chart');
-    fold.addEventListener('toggle',()=>{if(fold.open){if(kind==='station')renderStationKanban();else renderShareKanban();}});
+    fold.addEventListener('toggle',()=>{if(fold.open)renderProductionBoard(kind);});
   }
   setupAIPanel('station');setupAIPanel('share');
   function renderAIOverview(kind){
@@ -265,11 +321,39 @@
   }
 
   // Finance publication state and workflow share one saved source of truth.
-  const pub=el('div','form-group span-2','<label class="checkbox-line"><input type="checkbox" id="finPublished">已正式发布</label><small class="field-help">发布日期和发布状态用于列表、项目摘要与月度 OKR。</small>');$('financeForm').querySelector('.form-grid').append(pub);finDate.required=false;
-  let financeDraft=null;const openFinance=window.openFinanceModal;
-  window.openFinanceModal=function(id,temp){const item=temp||state.financeWiki.find(i=>i.id===id);if(!item)return;openFinance(id,temp);financeDraft=structuredClone(item);financeDraft.workflow||={};finPublished.checked=D.financeStatus(item).key!=='draft';renderFinanceDraft();};
-  function renderFinanceDraft(){if(!financeDraft)return;$('finWorkflowChips').innerHTML=financeTaskTemplate.map(step=>`<button class="fin-chip ${financeDraft.workflow[step.stage]?'done':''}" type="button" data-action="finance-step" data-record="${step.stage}">${financeDraft.workflow[step.stage]?'✓ ':''}${step.name}</button>`).join('');}
-  const financeForm=$('financeForm');financeForm.addEventListener('submit',e=>{
+  const pub=el('div','form-group span-2','<label class="checkbox-line"><input type="checkbox" id="finPublished">已正式发布</label><small class="field-help">发布日期和发布状态用于列表、项目摘要与月度 OKR。</small>');$('financeForm').querySelector('.form-grid').append(pub);
+  let financeDraft=null;
+  window.openFinanceModal=function(id,temp){
+    const item=temp||state.financeWiki.find(i=>i.id===id);
+    if(!item)return;
+    financeDraft=structuredClone(item);
+    financeDraft.workflow||={};
+    for(const field of ['id','episode','title','date','unread','read','viewRate','downloads','downloadRate','total','note']){
+      $('fin'+field[0].toUpperCase()+field.slice(1)).value=item[field]??'';
+    }
+    finPublished.checked=D.financeStatus(item).key!=='draft';
+    financeDraft.workflow.publish=finPublished.checked;
+    $('finModalTitle').textContent=id?'编辑期次':'新建期次';
+    $('financeModal').querySelector('.row-more').hidden=!id;
+    renderFinanceDraft();
+    $('financeModal').classList.add('active');
+  };
+  finPublished.addEventListener('change',()=>{
+    financeDraft.workflow.publish=finPublished.checked;
+    renderFinanceDraft();
+  });
+  function renderFinanceDraft(){
+    const box=$('finWorkflowChips');
+    if(!box.querySelector('button')) box.innerHTML=financeTaskTemplate.map(step=>`<button class="fin-chip" type="button" data-action="finance-step" data-record="${step.stage}">${step.name}</button>`).join('');
+    for(const chip of box.children){
+      const done=!!financeDraft.workflow[chip.dataset.record];
+      chip.classList.toggle('done',done);
+      chip.setAttribute('aria-pressed',String(done));
+    }
+  }
+  $('financeForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!financeDraft || !finId.value)return;
     const total=D.number(finTotal.value),read=D.number(finRead.value),downloads=D.number(finDownloads.value),unread=D.number(finUnread.value);
     let error='';if(finPublished.checked && !finDate.value)error='已发布期次需要填写发布日期';
     else if(state.financeWiki.some(s=>s.id!==finId.value && s.episode===Number(finEpisode.value)))error='该期数已存在';
@@ -277,10 +361,22 @@
     else if(total!==null && (!Number.isInteger(total)||total<=0))error='总人数必须为正整数';
     else if(total===null && ((read!==null && read!==D.number(financeDraft?.read)) || (downloads!==null && downloads!==D.number(financeDraft?.downloads))))error='请填写本期总人数以计算比率';
     else if(total && [read,downloads,unread].some(v=>v!==null&&v>total))error='人数不能超过本期总人数';
-    if(error){e.preventDefault();e.stopImmediatePropagation();showToast(error,'error');return;}
-    calculateFinanceRates();const existing=state.financeWiki.find(s=>s.id===finId.value);if(existing && financeDraft)existing.workflow=structuredClone(financeDraft.workflow);
-  },true);
-  financeForm.addEventListener('submit',()=>{const item=state.financeWiki.find(s=>s.id===finId.value);if(item && financeDraft){item.workflow={...financeDraft.workflow,publish:finPublished.checked,data:finPublished.checked&&!!financeDraft.workflow.data};persist();renderFinanceWiki();}});
+    if(error)return showToast(error,'error');
+    calculateFinanceRates();
+    const published=finPublished.checked;
+    const item={
+      id:finId.value,episode:Number(finEpisode.value),title:finTitle.value,date:finDate.value,
+      total,read,downloads,unread,published,note:finNote.value,
+      viewRate:D.number(finViewRate.value),downloadRate:D.number(finDownloadRate.value),
+      workflow:{...financeDraft.workflow,publish:published,data:published&&!!financeDraft.workflow.data}
+    };
+    const existing=state.financeWiki.find(s=>s.id===item.id);
+    if(existing)Object.assign(existing,item);
+    else state.financeWiki.push(item);
+    persist();
+    closeFinanceModal();
+    showToast('第 '+item.episode+' 期已保存','success');
+  });
   const finbar=document.querySelector('.fin-tab-bar'),finSegment=el('div','fin-segment');finSegment.setAttribute('role','group');finSegment.setAttribute('aria-label','金融百科视图');finbar.prepend(finSegment);finSegment.append($('finView-stats'),$('finView-kanban'));$('finView-stats').lastChild.textContent=' 期次与统计';
   // Statistics view reads top-down: overall progress, the episode table, then the trend.
   const finStats=$('finStatsView'),finSummary=$('financeTimeline').closest('.card'),finGrid=finStats.querySelector('.stats-dashboard-grid'),finTrend=$('financeTrendChart').closest('.card');
@@ -291,39 +387,73 @@
   window.newFinanceEpisode=()=>{const item={id:uid(),episode:Math.max(0,...(state.financeWiki||[]).map(s=>s.episode))+1,title:'',date:'',read:null,unread:null,downloads:null,total:null,workflow:{},published:false};openFinanceModal(null,item);};
 
   const expenseSummary=el('div','expense-summary');$('panel-expense-list').prepend(expenseSummary);
-  function renderExpenseSummary(){if(typeof syncBudgetVisibility==='function')syncBudgetVisibility();const month=filterState.expenses.period || currentMonth(),data=D.monthly(state,month);const budgetOn=document.documentElement.classList.contains('has-budget');expenseSummary.innerHTML=budgetOn?`<div class="compact-metrics"><div><strong>${money(data.spend)}</strong><span>${esc(month)} 实际支出 · ${data.expenses.length} 笔</span></div><div><strong class="${data.budget===null?'is-empty':''}">${data.budget===null?'尚未设置预算':money(data.budget)}</strong><span>${data.budget===null?'可继续记录开销':'本月预算'}</span></div><div><strong class="${data.budget===null?'is-empty':''}">${data.budget===null?'—':money(data.budget-data.spend)}</strong><span>${data.budget===null?'设置预算后显示预实比较':'预算余额'}</span></div></div>`:`<div class="compact-metrics"><div><strong>${money(data.spend)}</strong><span>${esc(month)} 实际支出 · ${data.expenses.length} 笔</span></div></div>`;}
-  const budgetCompare=renderBudgetCompare;renderBudgetCompare=function(){budgetCompare();if(!state.budgets.length){const host=$('budgetCompareContainer');if(host)host.innerHTML='<p class="empty-copy">尚未设置预算。实际开销已正常记录，设置预算后可查看预实比较。</p>';}};
+  function renderExpenseSummary(){
+    const month=filterState.expenses.period || currentMonth();
+    const {expenses,spend,budget,budgets}=R.spending(state,[month]);
+    const metric=(value,label)=>`<div><strong>${value}</strong><span>${label}</span></div>`;
+    const actual=metric(R.money(spend.value),`${esc(month)} 实际支出 · ${expenses.length} 笔${spend.pending?' · '+spend.pending+' 笔金额待补':''}`);
+    const balance=budget.pending||spend.pending?null:budget.value-spend.value;
+    const plan=!budgets.length?metric('尚未设置预算','可继续记录开销'):
+      metric(R.money(budget.value),budget.pending?'已录入预算 · 金额待补':'本月预算')+metric(R.money(balance),'预算余额');
+    expenseSummary.innerHTML=`<div class="compact-metrics">${actual}${document.documentElement.classList.contains('has-budget')?plan:''}</div>`;
+  }
 
   // One selection survives navigation between overview and both report pages.
   const SPEND_NOTE='系统已录入支出 · 不含项目报销';
   function spendDescription(pending=0){return SPEND_NOTE+(pending?` · ${pending} 条金额待补`:'');}
   const R=LDReport, selection={mode:'month',month:R.today().slice(0,7)};
   let reportSnapshot=null,exportSnapshot=null,exporting=false;
-  const selected=mode=>R.aggregate(state,R.period(mode||selection.mode,selection.month));
-  function setPeriod(mode,month=selection.month){const p=R.period(mode,month);selection.mode=p.mode;selection.month=p.month;renderStats();renderCharts();renderOverview();if(['monthly','annual'].includes(activePage))renderMonthly();}
-  window.getDashboardAggregate=(scope='ytd')=>selected(scope==='selected'?selection.mode:scope);
+  // 当页按月份复用同一次汇总。任何补录、载入或换月都使旧结果失效。
+  const periods=new Map();
+  function invalidate(){
+    periods.clear();
+    delete filterState.sessions.sorted;
+    delete filterState.sessions.choices;
+  }
+  function selected(mode=selection.mode, month=selection.month){
+    const asOf=today(), key=mode+'/'+month+'/'+asOf;
+    if(!periods.has(key)) periods.set(key,R.aggregate(state,R.period(mode,month,asOf)));
+    return periods.get(key);
+  }
+  function setPeriod(mode,month=selection.month){
+    const p=R.period(mode,month), sameMonth=p.month===selection.month;
+    if(sameMonth && p.mode===selection.mode) return;
+    if(!sameMonth) periods.clear();
+    selection.mode=p.mode;
+    selection.month=p.month;
+    renderCurrentPage();
+    if(activePage==='dashboard'){
+      motion.fade($('overviewRange'));
+      motion.fade(overviewExtra,2);
+    }else motion.fade($(activePage+'Summary'),2);
+  }
+  window.getDashboardAggregate=(scope='ytd',month)=>selected(scope==='selected'?selection.mode:scope,month);
   const dashboard=$('page-dashboard'),monthGrid=dashboard.querySelector('.stats-grid'),yearGrid=dashboard.querySelectorAll('.stats-grid')[1];
   const monthLabel=el('div','section-heading period-heading',`<h2 id="overviewPeriodTitle">本月概览</h2><div class="period-controls"><div class="period-switch" role="group" aria-label="统计范围"><button type="button" data-period="month">月度</button><button type="button" data-period="ytd">年度累计</button></div><label><span id="cutoffLabel">选择月份</span><input aria-label="统计月份" id="overviewMonth" type="month" max="${R.today().slice(0,7)}" value="${selection.month}"></label></div><span id="overviewRange"></span>`);monthGrid.before(monthLabel);
   monthLabel.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>setPeriod(b.dataset.period)));
   $('overviewMonth').addEventListener('change',e=>{if(e.target.value)setPeriod(selection.mode,e.target.value);else e.target.value=selection.month;});
   const annual=el('details','annual-summary','<summary>查看年度累计</summary>');yearGrid.before(annual);annual.append(yearGrid);
   const overviewExtra=el('div','overview-extra');annual.after(overviewExtra);
-  function stat(id,value,label,description){const node=$(id);node.textContent=LDDataLoad.metric(value,window.LDLoadInfo.status);const card=node.closest('.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
+  function stat(id,value,label,description){const node=$(id),next=LDDataLoad.metric(value,window.LDLoadInfo.status);if(window.LDMotion)window.LDMotion.value(node,next);else node.textContent=next;const card=node.closest('.stat-card');card.querySelector('.stat-label').textContent=label;card.querySelector('.stat-desc').textContent=loadUnavailable()?'未加载':description;}
   renderStats=function(){
     const main=selected(),fold=selected(selection.mode==='ytd'?'month':'ytd'),p=main.period;selection.month=p.month;
     const prefix=selection.mode==='ytd'?'年度累计':p.ongoing?'本月':`${Number(p.month.slice(5))} 月`;
-    stat('statSessions',main.sessions.length,prefix+'培训场次',main.sessions.length?'最近：'+[...main.sessions].sort((a,b)=>b.date.localeCompare(a.date))[0].course:'暂无培训记录');
+    stat('statSessions',main.sessions.length,prefix+'培训场次',main.sessions.length?'最近：'+main.sessions[0].course:'暂无培训记录');
     stat('statHours',R.fmt(main.hours),prefix+'总人时',main.pending.hours?`${main.pending.hours} 条待补 · 已知人时合计`:'人数 × 时长');
     stat('statMonthPeople',R.fmt(main.people),prefix+'参训人次',main.pending.people?`${main.pending.people} 条人数待补`:'参加人次合计');
-    stat('statMonthSpend',R.money(main.spend),prefix+'所有项目支出',spendDescription(main.pending.spend));
+    stat('statMonthSpend',R.money(main.spend),prefix+'项目支出',spendDescription(main.pending.spend));
     const foldPrefix=selection.mode==='ytd'?`${Number(p.month.slice(5))} 月`:`${p.year} 年累计`;
     for(const [id,value,label,key] of [['statYearSessions',fold.sessions.length,'培训场次',null],['statYearPeople',R.fmt(fold.people),'参训人次','people'],['statYearHours',R.fmt(fold.hours),'总人时','hours'],['statYearSpend',R.money(fold.spend),'项目支出','spend']])stat(id,value,foldPrefix+label,key==='spend'?spendDescription(fold.pending.spend):key&&fold.pending[key]?`${fold.pending[key]} 条待补`:fold.period.range);
     $('overviewPeriodTitle').textContent=selection.mode==='ytd'?'年度累计':p.ongoing?'本月概览':'月度概览';
-    $('overviewRange').textContent=p.range+(p.ongoing?' · 本月进行中':'');$('overviewMonth').value=p.month;$('overviewMonth').max=R.today().slice(0,7);$('cutoffLabel').textContent=selection.mode==='ytd'?'截至月份':'选择月份';
+    const compare=R.comparisonPeriod(p);
+    const progress=p.partialMonth?(compare?' · 本月进行中':' · 截至今天'):'';
+    $('overviewRange').textContent=p.range+progress+(compare?'\n对比 '+compare.range:'');
+    $('overviewMonth').value=p.month;
+    $('overviewMonth').max=R.today().slice(0,7);
+    $('cutoffLabel').textContent=selection.mode==='ytd'?'截至月份':'选择月份';
     monthLabel.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('active',b.dataset.period===selection.mode);b.setAttribute('aria-pressed',String(b.dataset.period===selection.mode));});
     annual.querySelector('summary').textContent=selection.mode==='ytd'?`查看 ${Number(p.month.slice(5))} 月数据`:`查看 ${p.year} 年度累计（截至 ${Number(p.month.slice(5))} 月）`;
     document.querySelectorAll('[onclick="openMonthlyReportModal()"]').forEach(reportButton=>{const textNode=[...reportButton.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(textNode)textNode.textContent=selection.mode==='ytd'?'年度总结':'月度 OKR';});
-    if($('statFinanceTotal'))$('statFinanceTotal').textContent=(state.financeWiki||[]).length;
   };
   const byDateDesc=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
   // Only the confirmed fourth-cohort aliases share an identity; do not merge other cohorts.
@@ -355,7 +485,6 @@
     const f=filterState.sessions;
     Object.assign(f,{project:key,query:'',period:'',status:'',page:1});
     f.bar.querySelectorAll('input').forEach(input=>input.value='');
-    renderSessions();
   }
   function projectSummaries(source=state,asOf){
     const sessions=source.sessions||[],shares=D.shareEvents(source),people=list=>list.reduce((n,r)=>n+(D.number(r.people)??0),0);
@@ -420,7 +549,7 @@
       return;
     }
     const list=(rows,empty)=>rows.join('')||`<li>${empty}</li>`;
-    $(ytd?'annualSummary':'monthlySummary').innerHTML=(ytd?'':okrBlock(d.period.month))+`<h3 class="report-month">${esc(d.period.title)} ${ytd?'学习发展工作摘要':'本月数据'}</h3><p class="field-help">${d.period.range}${d.period.ongoing?' · 本月进行中':''} · 按当前已录入记录汇总，后续补录会更新本报告</p><div class="compact-metrics"><div><strong>${d.sessions.length}</strong><span>培训场次</span></div><div><strong>${R.fmt(d.hours)}</strong><span>培训人时${d.pending.hours?' · '+d.pending.hours+' 条待补':''}</span></div><div><strong>${R.fmt(d.people)}</strong><span>参训人次${d.pending.people?' · '+d.pending.people+' 条待补':''}</span></div><div><strong>${R.money(d.spend)}</strong><span>实际支出 · ${spendDescription(d.pending.spend)}</span></div></div><h3>培训明细</h3><ul class="report-list">${list(d.sessions.map(s=>`<li><span>${esc(s.date)} · ${esc(s.course)}</span><span>${R.fmt(D.number(s.people))} 人次 · ${R.fmt(R.hours(s))} 人时</span></li>`),'期间暂无培训记录')}</ul><h3>内容成果</h3><ul class="report-list">${list([...d.stations.map(s=>({...s,kind:'AI 广播站'})),...d.shares.map(s=>({...s,kind:'AI 分享月'})),...d.finance.map(s=>({...s,kind:'金融小百科'}))].sort((a,b)=>String(b.date).localeCompare(a.date)).map(s=>`<li><span>${esc(s.date)} · ${s.kind}${s.special?' 特别篇':s.episode?`第 ${esc(s.episode)} 期`:""}</span><span>${esc(s.title)}</span></li>`),'期间暂无内容发布记录')}</ul><h3>开销明细</h3><ul class="report-list">${list(d.expenses.map(s=>`<li><span>${esc(s.date)} · ${esc(s.desc)}<small class="record-note">归属月份 ${esc(s.month)}</small></span><span>${R.money(D.number(s.amount))}</span></li>`),'期间暂无开销记录')}</ul>`;
+    $(ytd?'annualSummary':'monthlySummary').innerHTML=(ytd?'':okrBlock(d.period.month))+`<h3 class="report-month">${esc(d.period.title)} ${ytd?'学习发展工作摘要':'本月数据'}</h3><p class="field-help">${d.period.range}${d.period.partialMonth?' · 本月进行中':''} · 按当前已录入记录汇总，后续补录会更新本报告</p><div class="compact-metrics"><div><strong>${d.sessions.length}</strong><span>培训场次</span></div><div><strong>${R.fmt(d.hours)}</strong><span>培训人时${d.pending.hours?' · '+d.pending.hours+' 条待补':''}</span></div><div><strong>${R.fmt(d.people)}</strong><span>参训人次${d.pending.people?' · '+d.pending.people+' 条待补':''}</span></div><div><strong>${R.money(d.spend)}</strong><span>实际支出 · ${spendDescription(d.pending.spend)}</span></div></div><h3>培训明细</h3><ul class="report-list">${list(d.sessions.map(s=>`<li><span>${esc(s.date)} · ${esc(s.course)}</span><span>${R.fmt(D.number(s.people))} 人次 · ${R.fmt(R.hours(s))} 人时</span></li>`),'期间暂无培训记录')}</ul><h3>内容成果</h3><ul class="report-list">${list([...d.stations.map(s=>({...s,kind:'AI 广播站'})),...d.shares.map(s=>({...s,kind:'AI 分享月'})),...d.finance.map(s=>({...s,kind:'金融小百科'}))].sort((a,b)=>String(b.date).localeCompare(a.date)).map(s=>`<li><span>${esc(s.date)} · ${s.kind}${s.special?' 特别篇':s.episode?`第 ${esc(s.episode)} 期`:""}</span><span>${esc(s.title)}</span></li>`),'期间暂无内容发布记录')}</ul><h3>开销明细</h3><ul class="report-list">${list(d.expenses.map(s=>`<li><span>${esc(s.date)} · ${esc(s.desc)}<small class="record-note">归属月份 ${esc(s.month)}</small></span><span>${R.money(D.number(s.amount))}</span></li>`),'期间暂无开销记录')}</ul>`;
   }
   // 月度 OKR：上半部分是目标与结果（手写，来自 OKR 文档），下半部分是系统自动汇总的本月数据。
   function okrBlock(month){
@@ -440,34 +569,57 @@
     return `<div class="okr-block"><p class="field-help">${c.objectives} 个目标 · ${c.krs} 项关键结果 · 已完成 ${c.done} 项${src?`　｜　${esc(src)}`:''}</p>${sum?`<p class="summary-prose okr-summary">${esc(sum)}</p>`:''}${os.map((o,i)=>`<section class="okr-objective"><h3>O${i+1}　${esc(o.o)}</h3><ul class="okr-krs">${o.krs.map(([kr,st,res])=>`<li><span class="okr-status okr-${{'完成':'done','进行中':'doing','部分完成':'partial','改期':'moved'}[st]||'doing'}">${esc(st)}</span><div><strong>${esc(kr)}</strong><span>${esc(res)}</span></div></li>`).join('')}</ul></section>`).join('')}${planHtml}</div>`;
   }
   window.openMonthlyReportModal=()=>navigate(selection.mode==='ytd'?'annual':'monthly');
-  // 一页纸简报的“上月”一行：月度报告带上月数据，年度累计没有对比。
-  const withPrevious=d=>d.period.mode==='month'?{previous:R.aggregate(state,R.period('month',R.previousMonth(d.period.month),d.period.asOf))}:{};
-  function openExportSettings(){
-    if(loadUnavailable()){showToast(LDDataLoad.FAILURE,'error');return;}
-    exportSnapshot=structuredClone(reportSnapshot||selected());const d=exportSnapshot;
-    $('monthlyReportModal').querySelector('.modal-header').textContent='生成'+(d.period.mode==='ytd'?'年度':'月度')+'总结报告';
-    const select=$('reportMonthSelect');select.innerHTML=`<option>${esc(d.period.title)}（${d.period.range}）</option>`;select.disabled=true;select.previousElementSibling.textContent='导出范围（与当前报告一致）';$('monthlyReportModal').classList.add('active');
+  const isReportPage=()=>['dashboard','monthly','annual'].includes(activePage);
+  function captureReport(){
+    const current=activePage==='dashboard'?R.aggregate(state,R.period(selection.mode,selection.month)):reportSnapshot;
+    const comparison=R.comparisonPeriod(current.period);
+    return {current,previous:comparison?R.aggregate(state,comparison):null};
   }
-  window.generateMonthlyReport=async()=>{
-    if(loadUnavailable()){showToast(LDDataLoad.FAILURE,'error');return;}
-    if(exporting)return;const pdf=$('exportPdfCheck').checked,xlsx=$('exportExcelCheck').checked;if(!pdf&&!xlsx){showToast('请至少选择一种导出格式','error');return;}
-    const d=exportSnapshot||selected(),opts=Object.fromEntries(['includeTraining','includeBudget','includeAI','includeFinance'].map(k=>[k,$(k).checked]));const model=R.model(d,{...opts,...withPrevious(d)});
-    exporting=true;closeMonthlyReportModal();showToast('正在生成报告…','info');
-    try{if(pdf)await LDReportExport.pdf(model);if(xlsx)await LDReportExport.excel(model);showToast('报告生成成功','success');}catch(err){console.error(err);showToast('报告生成失败：'+err.message,'error');}finally{exporting=false;}
+  function openExportSettings(){
+    if(loadUnavailable())return showToast(LDDataLoad.FAILURE,'error');
+    exportSnapshot=captureReport();
+    const {period}=exportSnapshot.current;
+    $('monthlyReportModal').querySelector('.modal-header').textContent='导出 '+period.title;
+    $('exportRange').textContent=period.range+'，两种格式使用同一份数据。';
+    $('monthlyReportModal').classList.add('active');
+    updateExportOptions();
+  }
+  function updateExportOptions(){
+    const hasDetail=$('exportExcelCheck').checked;
+    const group=$('includeTraining').closest('fieldset');
+    group.disabled=!hasDetail;
+    group.querySelector('.field-help').textContent=hasDetail?'所选明细会单独列入 Excel。概览保留全部汇总指标。':'勾选 Excel 后即可选择明细，PDF 只显示一页摘要。';
+  }
+  $('exportExcelCheck').addEventListener('change',updateExportOptions);
+  async function exportReport(snapshot,pdf,xlsx,options={}){
+    if(loadUnavailable())return showToast(LDDataLoad.FAILURE,'error');
+    if(exporting)return showToast('报告仍在生成，请稍候…','progress');
+    if(!pdf&&!xlsx)return showToast('请选择 PDF 或 Excel，也可以同时选择两种','error');
+    exporting=true;
+    try{
+      const {current,previous}=snapshot||captureReport();
+      const format=[pdf&&'PDF',xlsx&&'Excel'].filter(Boolean).join(' 和 ');
+      showToast('正在生成'+format+'…','progress');
+      // 两种格式读取同一份快照。Excel 的明细勾选不能改变 PDF 摘要。
+      const model=R.model(current,{...options,previous,fullBrief:pdf});
+      if(pdf)await LDReportExport.pdf(model);
+      if(xlsx)await LDReportExport.excel(model);
+      showToast(format+' 已生成，请在浏览器下载列表中查看','success');
+    }catch(err){showToast('报告生成失败：'+err.message,'error');}
+    finally{exporting=false;}
+  }
+  window.generateMonthlyReport=()=>{
+    const pdf=$('exportPdfCheck').checked,xlsx=$('exportExcelCheck').checked;
+    const options=Object.fromEntries(['includeTraining','includeBudget','includeAI','includeFinance'].map(k=>[k,$(k).checked]));
+    if(pdf||xlsx)closeMonthlyReportModal();
+    return exportReport(exportSnapshot,pdf,xlsx,options);
   };
-  const originalExcel=window.exportExcel;
+  window.exportPdf=()=>{if(isReportPage())return exportReport(null,true,false);};
   window.exportExcel=async()=>{
-    if(loadUnavailable()){showToast(LDDataLoad.FAILURE,'error');return;}
-    if(!['dashboard','monthly','annual'].includes(activePage))return originalExcel();
-    try{const d=activePage==='dashboard'?selected():reportSnapshot;await LDReportExport.excel(R.model(d));showToast('Excel 已生成','success');}catch(err){console.error(err);showToast('Excel 生成失败：'+err.message,'error');}
+    if(isReportPage())return exportReport(null,false,true);
+    if(loadUnavailable())return showToast(LDDataLoad.FAILURE,'error');
+    try{await exportLedgerExcel();}catch(err){showToast('Excel 生成失败：'+err.message,'error');}
   };
-  const originalPdf=window.exportPdf;
-  window.exportPdf=async()=>{
-    if(loadUnavailable()){showToast(LDDataLoad.FAILURE,'error');return;}
-    if(!['dashboard','monthly','annual'].includes(activePage))return originalPdf();if(exporting)return;exporting=true;
-    try{const d=activePage==='dashboard'?selected():reportSnapshot;showToast('正在生成完整报告…','info');await LDReportExport.pdf(R.model(d,withPrevious(d)));showToast('PDF 已生成','success');}catch(err){console.error(err);showToast('PDF 生成失败：'+err.message,'error');}finally{exporting=false;}
-  };
-  renderStats();renderCharts();
 
   // Content libraries: keep useful case situations, reduce repeated introductions.
   document.querySelector('.case-hero-subtitle')?.remove();document.querySelector('.case-hero-desc')?.remove();document.querySelector('.case-stats')?.remove();
@@ -482,21 +634,87 @@
   if(latestTeam){const copy=latestTeam.cloneNode(true);copy.removeAttribute('id');copy.classList.add('latest-team-report');assessSearch.after(copy);}
   document.querySelectorAll('.assess-year-card[onclick],.assess-manager-card[onclick]').forEach(n=>{n.tabIndex=0;n.setAttribute('role','button');n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();n.click();}});});
 
-  function refreshTables(){renderSessions();renderExpenses();renderStations();renderShares();renderFinanceStatsTable();}
-  function refresh(){if(refreshing)return;refreshing=true;try{refreshTables();renderOverview();if(activePage==='projects')renderProjects();if(activePage==='monthly'||activePage==='annual')renderMonthly();}finally{refreshing=false;}}
-  document.addEventListener('ld-data-updated',()=>queueMicrotask(refresh));
+  const tables={sessions:renderSessions,expenses:renderExpenses,stations:renderStations,shares:renderShares,finance:renderFinanceStatsTable};
+  const aiTab=()=>document.querySelector('.ai-tab.active').dataset.tab;
+  const financeStats=()=>$('finView-stats').classList.contains('active');
+  window.renderVisibleCharts=function(){
+    if(!window.Chart || loadUnavailable())return;
+    if(activePage==='dashboard')renderCharts();
+    if(activePage==='finance'&&financeStats())renderFinanceCharts();
+    if(activePage==='aiknowledge'){
+      if(aiTab()==='station')renderStationChart();
+      else renderShareChart();
+    }
+  };
+  // 只为眼前这一页生成内容，离开再回来时从台账重新计算。
+  window.renderCurrentPage=function(){
+    switch(activePage){
+      case 'dashboard':
+        renderStats();
+        renderOverview();
+        window.renderHero?.();
+        break;
+      case 'monthly': case 'annual':renderMonthly();break;
+      case 'training':renderSessions();break;
+      case 'projects':renderProjects();break;
+      case 'closeout':renderCloseout();break;
+      case 'budget':
+        syncBudgetVisibility();
+        if(!document.documentElement.classList.contains('has-budget'))switchBudgetTab('expense-list');
+        if($('panel-budget-plan').classList.contains('active'))renderBudgets();
+        else if($('panel-budget-compare').classList.contains('active'))renderBudgetCompare();
+        else renderExpenses();
+        break;
+      case 'aiknowledge': {
+        const kind=aiTab();
+        if(kind==='station')renderStations();
+        else renderShares();
+        if($('panel-'+kind).querySelector('.workflow-fold').open)renderProductionBoard(kind);
+        break;
+      }
+      case 'finance':
+        if(financeStats()){renderFinanceStatsTable();renderFinanceHeatmap();}
+        else renderFinanceKanban();
+        break;
+    }
+    renderVisibleCharts();
+  };
+  document.addEventListener('ld-data-updated',()=>{
+    invalidate();
+    if(window.LDLoadInfo.status!=='loading')renderCurrentPage();
+  });
   document.addEventListener('click',async e=>{
     const target=e.target.closest('[data-action]');if(!target)return;const action=target.dataset.action,id=target.dataset.record;
     if(action==='navigate')navigate(id);
+    else if(action==='retry-load'&&window.LDLoadInfo.status==='failed')await initData();
     else if(action==='retry-sync'){try{await pushToCloud();}catch(err){showToast(err.message,'error');}}
     else if(action==='new-station')newStationEpisode();else if(action==='new-share')newShareEpisode();
     else if(action==='copy-session')copySession(id);
-    else if(action==='page-prev'||action==='page-next'){filterState[id].page+=action==='page-next'?1:-1;refreshTables();}
+    else if(action==='page-prev'||action==='page-next'){
+      const step=action==='page-next'?1:-1, f=filterState[id];
+      f.page+=step;
+      tables[id]();
+      const next=f.pager.querySelector('[data-action="'+action+'"]:not(:disabled)')||f.pager.querySelector('button:not(:disabled)');
+      next?.focus({preventScroll:true});
+      const wrap=f.pager.previousElementSibling;
+      if(wrap.getBoundingClientRect().top<0)wrap.scrollIntoView({block:'start',behavior:'instant'});
+      motion.enter(wrap,step);
+    }
     else if(action==='monthly-export')openExportSettings();
-    else if(action==='project-open'){const p=projectSummaries().find(p=>(p.key||p.name)===id);if(p){navigate(p.page);if(p.tab)document.querySelector(`.ai-tab[data-tab="${p.tab}"]`).click();if(p.page==='training')openTrainingProject(p.key||p.name);}}
+    else if(action==='project-open'){
+      const p=projectSummaries().find(p=>(p.key||p.name)===id);
+      if(!p?.page)return;
+      if(p.page==='training')openTrainingProject(p.key||p.name);
+      if(p.tab)selectAITab(p.tab);
+      navigate(p.page);
+    }
     else if(action==='finance-step' && financeDraft){financeDraft.workflow[id]=!financeDraft.workflow[id];if(id==='publish')finPublished.checked=!!financeDraft.workflow.publish;renderFinanceDraft();}
     else if(action.startsWith('edit-'))({session:editSession,expense:editExpense,station:editStation,share:editShare,finance:openFinanceModal}[action.slice(5)])?.(id);
     else if(action.startsWith('delete-'))({session:deleteSession,expense:deleteExpense,station:deleteStation,share:deleteShare,finance:deleteEpisodeFromTable}[action.slice(7)])?.(id);
   });
-  refresh();
+  if(!window.Chart){
+    document.querySelectorAll('.charts-grid,.ai-chart-card,.fin-chart-grid').forEach(node=>node.hidden=true);
+  }
+  navigate('dashboard');
+  document.addEventListener('DOMContentLoaded',initData,{once:true});
 })();

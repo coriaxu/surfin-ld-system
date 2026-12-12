@@ -46,19 +46,22 @@
   const SHARE_PROJECT = 'AI 分享月';
   const isShareProject = name => /^AI\s*分享月/.test(String(name ?? '').trim());
   const sameTitle = (a, b) => String(a ?? '').replace(/\s+/g, '').toLocaleLowerCase() === String(b ?? '').replace(/\s+/g, '').toLocaleLowerCase();
-  // The training record that already represents a share, if any.
-  function shareSession(sessions, share, date = share.date, title = share.title) {
-    const linked = sessions.find(s => s.id === share.linkedSessionId) || sessions.find(s => s.source === 'ai_share' && s.sourceId === share.id);
-    if (linked) return linked;
-    const sameDay = sessions.filter(s => date && s.date === date && isShareProject(s.project) && (!s.sourceId || s.sourceId === share.id));
-    return sameDay.find(s => sameTitle(s.course, title)) || (sameDay.length === 1 ? sameDay[0] : undefined);
+  // Only a stable link identifies an existing session across changes of date or title.
+  function linkedSession(sessions, share) {
+    return sessions.find(s => s.source === 'ai_share' && s.sourceId && s.sourceId === share.id) ||
+      sessions.find(s => share.linkedSessionId && s.id === share.linkedSessionId && (!s.sourceId || s.sourceId === share.id));
+  }
+  function matchingSession(sessions, share) {
+    if (!share.date || !String(share.title || '').trim()) return;
+    return sessions.find(s => !s.sourceId && s.date === share.date &&
+      isShareProject(s.project) && sameTitle(s.course, share.title));
   }
   // Every AI 分享月 event once: share records plus training records not already linked to one.
   function shareEvents(state) {
     const shares = state.aiShares || [], sessions = state.sessions || [], claimed = new Set();
     const minutes = session => number(session?.duration) === null ? null : Math.round(number(session.duration) * 60);
     const events = shares.map(share => {
-      const session = shareSession(sessions, share);
+      const session = linkedSession(sessions, share) || matchingSession(sessions, share);
       if (session) claimed.add(session.id);
       return {kind:'share',id:share.id,storedEpisode:number(share.episode),date:share.date || '',title:share.title,lecturer:session?.lecturer || '',people:number(share.attendees) ?? number(session?.people),total:number(share.total),minutes:number(share.duration) ?? minutes(session),note:share.note || '',materialUrl:share.materialUrl || ''};
     });
@@ -76,19 +79,18 @@
   }
   function upsertShare(state, payload, makeId) {
     const existing = state.aiShares.find(s => s.id === payload.id);
-    let session = state.sessions.find(s => s.id === existing?.linkedSessionId || (s.source === 'ai_share' && s.sourceId === payload.id));
-    if (!session) {
-      const candidates = state.sessions.filter(s => s.source === 'ai_share' && s.project === `AI分享月(第${existing?.episode ?? payload.episode}期)`);
-      if (candidates.length === 1) session = candidates[0];
-      else session = candidates.find(s => s.date === (existing?.date ?? payload.date));
-    }
+    let session = linkedSession(state.sessions, existing || payload);
     const complete = number(payload.attendees) !== null && number(payload.duration) !== null && payload.duration > 0 && payload.date;
-    // A training record entered by hand for the same event is linked rather than duplicated;
-    // incomplete share figures never overwrite it.
-    const adopted = !session && complete ? shareSession(state.sessions, existing || payload, existing?.date ?? payload.date, existing?.title ?? payload.title) : undefined;
-    session ||= adopted;
     if (complete) {
-      const next = {id:session?.id || makeId(),date:payload.date,course:payload.title,project:isShareProject(session?.project) ? session.project : SHARE_PROJECT,lecturer:session?.lecturer || '',people:payload.attendees,duration:payload.duration / 60,note:payload.note || (adopted ? adopted.note || '' : ''),source:'ai_share',sourceId:payload.id};
+      // 新关联只按本次保存的日期和主题匹配。补录数据时保留原培训的独立备注。
+      session ||= matchingSession(state.sessions, payload);
+      const next = {
+        id:session?.id || makeId(),date:payload.date,course:payload.title,
+        project:isShareProject(session?.project) ? session.project : SHARE_PROJECT,
+        lecturer:session?.lecturer || '',people:payload.attendees,duration:payload.duration / 60,
+        note:payload.note || (session?.note !== existing?.note ? session?.note : '') || '',
+        source:'ai_share',sourceId:payload.id
+      };
       if (session) Object.assign(session,next); else state.sessions.push(next);
       payload.linkedSessionId = next.id;
     } else if (session) {
@@ -100,7 +102,7 @@
     return payload;
   }
   function taskPreview(list,episode,template,aliases,kind){
-    return template.map(task=>list.find(item=>item.episode===episode&&(item.name===task.name||aliases[item.name]===task.name))||{...task,id:`preview_${kind}_${episode}_${task.stage}`,episode,done:false});
+    return template.map((task,index)=>list.find(item=>item.episode===episode&&(item.name===task.name||aliases[item.name]===task.name))||{...task,id:`preview_${kind}_${episode}_${index}`,episode,done:false});
   }
   const sum = (items, fn) => items.reduce((n,item) => n + (number(fn(item)) || 0),0);
   function monthly(state, month) {
@@ -113,7 +115,7 @@
   }
   function search(items, query, month, fields) {
     const q = query.trim().toLocaleLowerCase();
-    return items.filter(item => (!month || (item.date || item.month || '').startsWith(month)) && (!q || fields.some(field=>String(item[field] ?? '').toLocaleLowerCase().includes(q))));
+    return items.filter(item => (!month || (item.month || item.date || '').startsWith(month)) && (!q || fields.some(field=>String(item[field] ?? '').toLocaleLowerCase().includes(q))));
   }
   const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   function mergeThreeWay(base, local, remote) {
@@ -154,5 +156,5 @@
     if (conflicts.length) { const error=new Error('云端与本机修改了同一记录，请先导出本机副本，再拉取云端核对。'); error.code='CONFLICT'; error.conflicts=conflicts; throw error; }
     return output;
   }
-  return {number,rate,stationMetric,stationLabel,stationPayload,financeMetric,financeStatus,financeConflict,isShareProject,shareEvents,upsertShare,taskPreview,monthly,search,mergeThreeWay};
+  return {number,rate,stationMetric,stationLabel,stationPayload,financeMetric,financeStatus,financeConflict,isShareProject,linkedSession,shareEvents,upsertShare,taskPreview,monthly,search,mergeThreeWay};
 });

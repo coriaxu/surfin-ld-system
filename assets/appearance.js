@@ -25,8 +25,8 @@
   function changed(message) {
     apply(); sync();
     // 图表在绘制时读取 CSS 变量，换色后重画一次。
-    clearTimeout(rerender);
-    rerender = setTimeout(() => { if (typeof window.renderAll === 'function') window.renderAll(); }, 60);
+    cancelAnimationFrame(rerender);
+    rerender = requestAnimationFrame(() => { window.renderVisibleCharts?.(); });
     if (message && typeof window.showToast === 'function') window.showToast(message, 'info');
   }
   media?.addEventListener?.('change', () => { if (mode === 'auto') changed(); });
@@ -52,6 +52,7 @@
       if (!b) return;
       // 留在菜单里，方便连续比较几种组合。
       e.stopPropagation();
+      if (b.getAttribute('aria-pressed')==='true') return;
       if (b.dataset.mode) { mode = b.dataset.mode; write('ld_mode', mode); changed(); }
       else { accent = b.dataset.accent; write('ld_accent', accent); changed(); }
     });

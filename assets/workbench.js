@@ -37,15 +37,6 @@
     }
   });
   document.getElementById('sidebarToggle').addEventListener('click', closeSidebar);
-  document.querySelectorAll('.nav-item').forEach(item => {
-    item.setAttribute('role', 'button'); item.tabIndex = 0;
-    item.setAttribute('aria-current', item.classList.contains('active') ? 'page' : 'false');
-    item.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); } });
-    item.addEventListener('click', () => {
-      document.querySelectorAll('.nav-item').forEach(n => n.setAttribute('aria-current', n === item ? 'page' : 'false'));
-      closeSidebar(); window.scrollTo({top:0, behavior:'instant'});
-    });
-  });
   const actions = document.getElementById('topbarActions');
   const tools = document.createElement('details');
   tools.className = 'workbench-tools';
@@ -68,7 +59,11 @@
     const rect = details.querySelector('summary').getBoundingClientRect();
     const width = popup.offsetWidth;
     popup.style.left = Math.max(8, Math.min(rect.right - width, innerWidth - width - 8)) + 'px';
-    popup.style.top = Math.max(8, Math.min(rect.bottom + 6, innerHeight - popup.offsetHeight - 8)) + 'px';
+    const height = popup.offsetHeight;
+    const above = rect.bottom + height + 14 > innerHeight && rect.top >= height + 14;
+    popup.style.transformOrigin = above ? 'bottom right' : 'top right';
+    const top = above ? rect.top - height - 6 : rect.bottom + 6;
+    popup.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
   };
   const wireMenu = details => {
     details.addEventListener('toggle', () => {
@@ -81,44 +76,57 @@
   };
   wireMenu(tools);
   panel.addEventListener('click', e => { if (e.target.closest('button:not(.appearance-option)')) tools.open = false; });
-  const wrapDeleteActions = () => {
-    // 表格行内的“删除”与“编辑 / 复制”并列直接显示；只有金融期次弹窗底部仍收进“更多”。
-    document.querySelectorAll('#financeForm .form-footer > .btn-delete').forEach(button => {
-      const details = document.createElement('details'); details.className = 'row-more';
-      details.innerHTML = '<summary class="btn btn-secondary btn-sm" aria-label="更多操作">更多 <span aria-hidden="true">⌄</span></summary><div class="row-more-panel"></div>';
-      button.before(details); details.lastElementChild.append(button);
-      button.addEventListener('click', () => { details.open = false; }); wireMenu(details);
-    });
-  };
-  wrapDeleteActions();
-  new MutationObserver(wrapDeleteActions).observe(document.getElementById('mainContent'), {childList:true,subtree:true});
+  // The finance form is static. Its menu needs to be wired only once.
+  const deleteButton = document.querySelector('#financeForm .form-footer > .btn-delete');
+  const more = document.createElement('details');
+  more.className = 'row-more';
+  more.innerHTML = '<summary class="btn btn-secondary btn-sm" aria-label="更多操作">更多 <span aria-hidden="true">⌄</span></summary><div class="row-more-panel"></div>';
+  deleteButton.before(more);
+  more.lastElementChild.append(deleteButton);
+  deleteButton.addEventListener('click', () => { more.open = false; });
+  wireMenu(more);
   const closeMenus = () => document.querySelectorAll('.workbench-tools[open],.row-more[open]').forEach(d => d.open = false);
   document.addEventListener('click', e => { if (!e.target.closest('.workbench-tools,.row-more')) closeMenus(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSidebar(); closeMenus(); } });
+  document.addEventListener('keydown', e => {
+    if(e.key!=='Escape' || e.defaultPrevented) return;
+    const menu=document.querySelector('.workbench-tools[open],.row-more[open]');
+    if(menu){closeMenus();menu.querySelector('summary').focus({preventScroll:true});}
+    else if(sidebar.classList.contains('open') && !document.querySelector('dialog[open],.quick-add-menu:not([hidden])')){
+      closeSidebar();document.getElementById('sidebarOpen').focus();
+    }
+  });
   window.addEventListener('resize', () => { closeMenus(); if (!matchMedia('(max-width:1024px)').matches) closeSidebar(); });
-  document.addEventListener('scroll', closeMenus, true);
+  document.addEventListener('scroll',e=>{if(!e.target.closest?.('.tools-panel,.row-more-panel'))closeMenus();},true);
   // Keep fixed editing surfaces outside animated page containers.
   const financeModal = document.getElementById('financeModal');
   document.body.append(financeModal);
   financeModal.setAttribute('role', 'dialog'); financeModal.setAttribute('aria-modal', 'true');
   financeModal.setAttribute('aria-labelledby', 'finModalTitle');
   financeModal.querySelector('.modal-close').setAttribute('aria-label', '关闭编辑');
-  let financeReturnFocus;
-  new MutationObserver(() => {
-    if (financeModal.classList.contains('active')) {
-      financeReturnFocus = document.activeElement;
-      financeModal.querySelector('.modal-close').focus();
-    } else if (financeReturnFocus?.isConnected) financeReturnFocus.focus();
-  }).observe(financeModal, {attributes:true,attributeFilter:['class']});
-  financeModal.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); window.closeFinanceModal(); }
-    if (e.key === 'Tab') {
-      const focusable = [...financeModal.querySelectorAll('button,input,select,textarea,summary')].filter(el => !el.disabled && el.getClientRects().length);
-      const first = focusable[0], last = focusable.at(-1);
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  // 每次只管理最上层的焦点；返回时不改变列表的滚动位置。
+  for (const overlay of document.querySelectorAll('.modal-overlay')) {
+    const title=overlay.querySelector('.modal-header');
+    if(!overlay.hasAttribute('role'))overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    if(title&&!overlay.hasAttribute('aria-label')&&!overlay.hasAttribute('aria-labelledby')){
+      title.id ||= overlay.id+'Heading';overlay.setAttribute('aria-labelledby',title.id);
     }
-  });
+    const focusable=()=>[...overlay.querySelectorAll('button,input,select,textarea,summary')].filter(el=>!el.matches(':disabled') && !el.closest('details:not([open]) :not(summary)') && el.getClientRects().length);
+    let opener;
+    new MutationObserver(()=>{
+      if(overlay.classList.contains('active')){
+        opener=document.activeElement;
+        const target=overlay.querySelector('.modal-close,.btn-secondary') || focusable()[0];
+        target?.focus({preventScroll:true});
+      } else if(opener?.isConnected) opener.focus({preventScroll:true});
+    }).observe(overlay,{attributes:true,attributeFilter:['class']});
+    overlay.addEventListener('keydown',e=>{
+      if(e.key!=='Tab')return;
+      const items=focusable(), first=items[0],last=items.at(-1);
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+      if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+    });
+  }
   // Move existing forms, preserving listeners, validation and save behavior.
   const formDrawers = [
     ['sessionForm', '培训场次', 'editSession', 'resetSessionForm'],
@@ -157,8 +165,6 @@
       if (!drawer.open) drawer.showModal();
       return result;
     };
-    // Existing successful saves reset the form; failed validation leaves it open.
-    form.addEventListener('reset', () => { if (drawer.open) queueMicrotask(() => drawer.close()); });
   });
   // Brand: a wave mark for Surfin, with the product line beneath the name.
   document.querySelector('.brand-mark').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10c2.9 0 2.9-3.2 5.7-3.2S12.1 10 15 10s2.8-3.2 5.5-3.2"/><path d="M3.5 16.4c2.9 0 2.9-3.2 5.7-3.2s2.9 3.2 5.8 3.2 2.8-3.2 5.5-3.2" opacity=".62"/></svg>';

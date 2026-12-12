@@ -13,7 +13,7 @@
 
   /* ③ 保存位置：三个录入抽屉都写明“存到哪里” */
   function saveLine(cls=''){const s=source();return `<p class="save-target ${cls}" data-tone="${s.tone}"><span class="save-dot" aria-hidden="true"></span>${esc(s.save)}</p>`;}
-  const extraForms=['budgetForm','expenseForm'].map($).filter(Boolean);
+  const extraForms=['budgetForm','expenseForm','shareForm','stationForm'].map($).filter(Boolean);
   extraForms.forEach(f=>{const slot=document.createElement('div');slot.className='save-target-slot span-full';f.querySelector('.form-footer')?.before(slot);});
   function refreshSaveLines(){extraForms.forEach(f=>{const slot=f.querySelector('.save-target-slot');if(slot)slot.innerHTML=saveLine();});}
 
@@ -42,10 +42,32 @@
     }
     const notes=r.notes.length?`<ul class="ip-notes">${r.notes.map(n=>`<li data-tone="${n.tone}">${esc(n.text)}</li>`).join('')}</ul>`:'';
     panel.dataset.warn=r.notes.some(n=>n.tone==='warn')?'1':'';
-    panel.innerHTML=head+body+notes+saveLine('ip-save');
+    const content=head+body+notes+saveLine('ip-save');
+    if(panel._content===content)return;
+    const old=[...panel.querySelectorAll('.ip-flow b')].map(n=>n.textContent);
+    panel._content=content;
+    panel.innerHTML=content;
+    panel.querySelectorAll('.ip-flow b').forEach((n,i)=>{
+      if(old[i]!==undefined && old[i]!==n.textContent) LDMotion.fade(n);
+    });
   }
-  function refreshOptions(){options.innerHTML=I.projectSuggestions(getState()).map(p=>`<option value="${esc(p)}"></option>`).join('');}
-  form.addEventListener('input',renderImpact);form.addEventListener('change',renderImpact);
+  const lecturers=document.createElement('datalist');
+  lecturers.id='sessionLecturerOptions';
+  $('sessionLecturer').setAttribute('list',lecturers.id);
+  $('sessionLecturer').after(lecturers);
+  function refreshOptions(){
+    const fill=(target,values)=>target.innerHTML=values.map(v=>`<option value="${esc(v)}"></option>`).join('');
+    fill(options,I.projectSuggestions(getState()));
+    fill(lecturers,[...new Set(getState().sessions.map(s=>s.lecturer).filter(Boolean))]);
+  }
+  let previewFrame;
+  function scheduleImpact(){
+    if(!previewFrame)previewFrame=requestAnimationFrame(()=>{
+      previewFrame=0;
+      if(drawer.open)renderImpact();
+    });
+  }
+  form.addEventListener('input',scheduleImpact);form.addEventListener('change',scheduleImpact);
   // 新增、编辑、复制都会打开抽屉；在打开后（各自填完字段）再计算。
   const drawer=form.closest('dialog');
   if(drawer)new MutationObserver(()=>{if(drawer.open){refreshOptions();renderImpact();}}).observe(drawer,{attributes:true,attributeFilter:['open']});
@@ -72,9 +94,12 @@
         <details class="why-all"><summary>全部统计口径</summary><dl>${I.METHODOLOGY.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
       </div>
       <p class="why-foot" data-tone="${src.tone}">${esc(src.line)}</p>`;
-    why._opener=opener;why.showModal();why.querySelector('.modal-close').focus();
+    why._opener=opener;
+    const anchor=opener.getBoundingClientRect();
+    why.style.transformOrigin=(anchor.left<innerWidth/2?'left':'right')+' '+(anchor.top<innerHeight/2?'top':'bottom');
+    why.showModal();why.querySelector('.modal-close').focus();
   }
-  why.addEventListener('close',()=>{if(why._opener?.isConnected)why._opener.focus();});
+  why.addEventListener('close',()=>{if(!why.open && why._opener?.isConnected)why._opener.focus({preventScroll:true});});
   for(const [id,key,scope] of CARDS){
     const card=$(id)?.closest('.stat-card');if(!card||card.querySelector('.metric-why'))continue;
     const b=document.createElement('button');b.type='button';b.className='metric-why';b.dataset.metric=key;b.dataset.scope=scope;
@@ -90,7 +115,11 @@
     const s=source(), time=bar.querySelector('time');
     if(time&&syncInfo.lastCloud)time.textContent=I.stamp(syncInfo.lastCloud);
     bar.classList.toggle('is-local-only',s.localOnly);
-    if(s.localOnly){const label=bar.querySelector('span');if(label)label.textContent='仅本浏览器 · 未同步';bar.title=s.save;}
+    if(s.localOnly && syncInfo.status!=='save-error'){
+      const label=bar.querySelector('span');
+      if(label)label.textContent='仅本机 · 未同步';
+      bar.title=s.save;
+    }
   }
   function refreshSource(){patchBar();refreshSaveLines();if(drawer?.open)renderImpact();}
   document.addEventListener('ld-sync-state',e=>{syncInfo=e.detail||{};refreshSource();});

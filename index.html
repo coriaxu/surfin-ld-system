@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Surfin 学习发展系统</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238EC9FF'/%3E%3Cstop offset='.55' stop-color='%23006EDC'/%3E%3Cstop offset='1' stop-color='%23005BC8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 13.5c3.6 0 3.6-4 7.1-4s3.6 4 7.2 4 3.5-4 6.9-4'/%3E%3Cpath d='M6 21.5c3.6 0 3.6-4 7.1-4s3.6 4 7.2 4 3.5-4 6.9-4' opacity='.62'/%3E%3C/g%3E%3C/svg%3E">
-  <script src="assets/appearance.js?v=20261022-mz2"></script>
+  <script src="assets/appearance.js?v=1212-motion"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
   <style>
 /* === Surfin L&D · Smartisan OS 6.x === */
@@ -174,8 +174,8 @@
   --topbar-h: 64px;
 
   /* === Transition === */
-  --t-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  --t-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --t-fast: var(--dur-1) var(--ease);
+  --t-smooth: var(--dur-2) var(--ease);
 }
 
 
@@ -1173,7 +1173,6 @@ input[type='radio']:disabled {
   color: var(--text-strong);
   line-height: 1.5;
   pointer-events: auto;
-  animation: toast-in var(--t-smooth);
 }
 
 /* Success / Error / Info —— 1px 状态色 + 状态色 12% alpha 底 + 状态色文字 */
@@ -1208,28 +1207,6 @@ input[type='radio']:disabled {
 }
 
 .toast-icon svg { width: 14px; height: 14px; }
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes toast-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.96);
-  }
-}
 
 /* ============================================================
  * 8 · 通用表格 base
@@ -1313,12 +1290,6 @@ tr:hover td.empty-cell {
  * 03-layout.css  ·  Surfin L&D × Smartisan OS 6.x
  * Sidebar + Topbar + Tab 切换 + Main Wrapper
  * --------------------------------------------------------------
- * 设计原则：
- *   1. Sidebar 浅色（var(--bg-sidebar)），用 1px 实线分割空间
- *   2. Active nav-item = 2px 左侧 brand 小条 + 8% alpha 蓝紫底
- *   3. nav-section-label letter-spacing 0.1em uppercase（OS 6.x 标签气质）
- *   4. Topbar 白底 + 极淡 1px 底边，不要 box-shadow
- *   5. 圆角全部 0-4px，字重永远不 ≥ 500
  * ============================================================ */
 
 
@@ -1338,9 +1309,7 @@ tr:hover td.empty-cell {
   flex-direction: column;
   overflow: hidden;
   z-index: 30;
-  transition:
-    width var(--t-smooth),
-    transform var(--t-smooth);
+  transition: transform var(--dur-3) var(--ease);
 }
 
 /* 收起态：整个侧边栏完全滑出视口，不留图标条 */
@@ -1350,9 +1319,7 @@ tr:hover td.empty-cell {
 }
 
 /* 收起态下所有内容隐藏 */
-.sidebar.collapsed .sidebar-title,
-.sidebar.collapsed .nav-section-label,
-.sidebar.collapsed .nav-item span {
+.sidebar.collapsed .sidebar-title {
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--t-fast);
@@ -1465,88 +1432,6 @@ tr:hover td.empty-cell {
   background: transparent;
 }
 
-.nav-section {
-  padding-top: 12px;
-  padding-bottom: 4px;
-}
-
-.nav-section + .nav-section {
-  margin-top: 4px;
-}
-
-.nav-section-label {
-  padding: 12px 24px 4px;
-  font-family: var(--font-en);
-  font-weight: var(--fw-regular);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  transition: opacity var(--t-smooth);
-}
-
-.nav-item {
-  position: relative;
-  height: 40px;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--font-sans);
-  font-weight: var(--fw-light);
-  font-size: 13px;
-  color: var(--text-body);
-  cursor: pointer;
-  border-left: 2px solid transparent;
-  user-select: none;
-  white-space: nowrap;
-  transition:
-    background var(--t-fast),
-    color var(--t-fast),
-    border-color var(--t-fast);
-}
-
-.nav-item svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  stroke: var(--text-muted);
-  transition: stroke var(--t-fast);
-}
-
-.nav-item span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: opacity var(--t-smooth);
-}
-
-.nav-item:hover {
-  /* 蓝紫极淡底 4% alpha — OS 6.x hover 不用灰底 */
-  background: rgba(92, 124, 200, 0.04);
-  background: var(--bg-hover);
-  color: var(--text-strong);
-}
-
-.nav-item:hover svg {
-  stroke: var(--text-strong);
-}
-
-.nav-item.active {
-  /* 蓝紫 8% alpha 底 — 靠左边 2px brand 小条 + 极淡底建立层级 */
-  background: rgba(92, 124, 200, 0.08);
-  background: var(--bg-active);
-  color: var(--text-strong);
-  font-weight: var(--fw-regular);
-  border-left-color: var(--brand);
-}
-
-.nav-item.active svg {
-  stroke: var(--brand);
-}
-
-
 /* ============================================================
  * 4. Topbar
  * ============================================================ */
@@ -1565,7 +1450,6 @@ tr:hover td.empty-cell {
   justify-content: space-between;
   gap: 16px;
   z-index: 20;
-  transition: left var(--t-smooth);
 }
 
 /* sidebar 收起时 topbar 贴左 */
@@ -1664,7 +1548,6 @@ tr:hover td.empty-cell {
   padding-top: var(--topbar-h);
   min-height: 100vh;
   background: var(--bg-page);
-  transition: margin-left var(--t-smooth);
 }
 
 /* sidebar 收起时，main-wrapper 占满全宽 */
@@ -1684,20 +1567,7 @@ tr:hover td.empty-cell {
 
 .page.active {
   display: block;
-  animation: page-fade-in var(--t-smooth) both;
 }
-
-@keyframes page-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 
 /* ============================================================
  * 7. Tab 切换（AI 知识库 / 预算 / 案例库 / 金融小百科）
@@ -1784,7 +1654,6 @@ tr:hover td.empty-cell {
 .budget-panel.active,
 .case-tab-panel.active {
   display: block;
-  animation: page-fade-in var(--t-smooth) both;
 }
 
 
@@ -2299,7 +2168,6 @@ tr:hover td.empty-cell {
 .compare-progress-bar {
   height: 100%;
   border-radius: var(--r-pill);
-  transition: width 0.5s var(--t-smooth);
   background: var(--brand);
 }
 /* 同色族渐变，禁止跨色撞色 */
@@ -2852,7 +2720,6 @@ tr:hover td.empty-cell {
   height: 100%;
   background: var(--brand);
   border-radius: 2px;
-  transition: width var(--t-smooth);
 }
 
 .summary-metrics {
@@ -3072,28 +2939,6 @@ tr:hover td.empty-cell {
 .project-card.done {
   background: var(--bg-card-soft);
   border-color: var(--border-faint);
-}
-
-.project-card.done::after {
-  content: 'DONE';
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  height: 16px;
-  padding: 0 6px;
-  font-family: var(--font-en);
-  font-size: 9px;
-  font-weight: var(--fw-regular);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--stage-sync);
-  background: transparent;
-  border: 1px solid var(--stage-sync);
-  border-radius: var(--r-xs);
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-  pointer-events: none;
 }
 
 .project-card.done .project-card-title {
@@ -3722,7 +3567,6 @@ tr:hover td.empty-cell {
   height: 1px;
   background: var(--brand);
   z-index: 0;
-  transition: width 0.5s var(--t-smooth);
 }
 
 /* 单个 step */
@@ -4990,7 +4834,7 @@ tr:hover td.empty-cell {
   background: var(--c-cyan);
   border-radius: 1px;
   opacity: 0.5;
-  transition: background var(--t-fast), opacity var(--t-fast), height var(--t-smooth);
+  transition: opacity var(--t-fast);
 }
 .case-card:nth-child(2)::before { background: var(--c-amber); }
 .case-card:nth-child(3)::before { background: var(--c-grass); }
@@ -5004,10 +4848,7 @@ tr:hover td.empty-cell {
   box-shadow: var(--shadow-elev);
   transform: translateY(-2px);
 }
-.case-card:hover::before {
-  opacity: 1;
-  height: 40px;
-}
+.case-card:hover::before { opacity: 1; }
 .case-card-icon {
   width: 48px;
   height: 48px;
@@ -5059,7 +4900,7 @@ tr:hover td.empty-cell {
   color: var(--brand);
   letter-spacing: var(--ls-tight);
   border-top: 1px solid var(--border-faint);
-  transition: gap var(--t-fast), color var(--t-fast);
+  transition: color var(--t-fast);
 }
 .case-card:hover .case-card-cta {
   gap: var(--sp-3);
@@ -5074,7 +4915,7 @@ tr:hover td.empty-cell {
 /* 1.8 国家手册卡片 */
 .case-playbooks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--sp-5);
 }
 .case-playbook-card {
@@ -5147,7 +4988,6 @@ tr:hover td.empty-cell {
   font-size: var(--fs-body-s);
   color: var(--brand);
   letter-spacing: var(--ls-tight);
-  transition: gap var(--t-fast);
 }
 .case-playbook-card:hover .case-playbook-cta {
   gap: var(--sp-3);
@@ -5409,18 +5249,12 @@ tr:hover td.empty-cell {
   background: var(--brand);
   border: 2px solid var(--bg-page);
   box-shadow: 0 0 0 1px var(--border-light);
-  transition: width var(--t-smooth), height var(--t-smooth), top var(--t-smooth), box-shadow var(--t-smooth), background var(--t-fast);
   z-index: 2;
 }
 .assess-year-card:hover {
   border-color: var(--brand-alpha-25);
   box-shadow: var(--shadow-elev);
   transform: translateY(-2px);
-}
-.assess-year-card:hover::before {
-  width: 12px;
-  height: 12px;
-  top: -34px;
 }
 
 /* 激活年份：16px 圆点 + brand 阴影 */
@@ -5833,12 +5667,7 @@ tr:hover td.empty-cell {
 }
 
 /* ===== 08-auth.css ===== */
-/* ============================================================
- * 08-auth.css · 密码保护层（OS 6.x 风格补丁）
- * 修复：原 HTML 有 .auth-overlay 密码门，密码 = 'surfin'
- * 7 个 subagent 都没接 .auth-* 系列，导致遮罩层裸奔
- * ============================================================ */
-
+/* 登录与输入提示 */
 .auth-overlay {
   position: fixed;
   top: 0;
@@ -6226,7 +6055,6 @@ tr:hover td.empty-cell {
   background: var(--brand);
   height: 100%;
   border-radius: var(--r-pill);
-  transition: width 0.6s var(--t-smooth);
 }
 
 .timeline-nodes {
@@ -6339,18 +6167,19 @@ tr:hover td.empty-cell {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-400.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-500.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.2.5/latin-600.css">
-  <link rel="stylesheet" href="assets/workbench.css?v=20261029-del">
-  <link rel="stylesheet" href="assets/tokens.css?v=20261022-mz2">
-  <link rel="stylesheet" href="assets/workflow.css?v=20261014-mz">
+  <link rel="stylesheet" href="assets/workbench.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/tokens.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/workflow.css?v=1212-motion">
   <link rel="stylesheet" href="assets/training-view.css?v=20261030-ai">
-  <link rel="stylesheet" href="assets/mingzhang.css?v=20261114-mz11">
-  <link rel="stylesheet" href="assets/insight.css?v=20261030-insight2">
-  <script src="assets/ld-domain.js?v=20261030-ai-1110"></script>
-  <script src="assets/ld-report.js?v=20261029-brief"></script>
-  <script src="assets/ld-insight.js?v=20261030-insight-1110b"></script>
+  <link rel="stylesheet" href="assets/mingzhang.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/insight.css?v=1212-motion">
+  <link rel="stylesheet" href="assets/motion.css?v=1212-motion">
+  <script src="assets/ld-domain.js?v=20261030-ai-1110-1212"></script>
+  <script src="assets/ld-report.js?v=20261029-brief-1121-1212-motion"></script>
+  <script src="assets/ld-insight.js?v=20261030-insight-1110b-motion"></script>
   <script src="assets/closeout-reports.js?v=20261014-closeout2"></script>
   <script src="assets/okr.js?v=20261029-okr10"></script>
-  <script src="assets/ld-sync.js?v=20261118-recovery"></script>
+  <script src="assets/ld-sync.js?v=20261118-recovery-1212"></script>
   <script src="assets/ld-data-load.js?v=20261021-fallback-1110"></script>
   <link rel="stylesheet" href="assets/ld-data-load.css?v=20261021-fallback">
 </head>
@@ -6371,7 +6200,7 @@ tr:hover td.empty-cell {
       <h1 class="auth-title">Surfin 学习发展</h1>
       <p class="auth-subtitle">培训、内容与费用，一本明账</p>
       <form class="auth-form" id="authForm">
-        <div class="auth-error" id="authError">密码错误，请重新输入</div>
+        <div class="auth-error" id="authError" role="alert">密码错误，请重新输入</div>
         <div class="auth-input-group">
           <span class="auth-input-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -6413,82 +6242,7 @@ tr:hover td.empty-cell {
         </svg>
       </button>
     </div>
-    <nav class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-section-label">概览</div>
-        <div class="nav-item active" data-page="dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" />
-            <rect x="14" y="3" width="7" height="7" />
-            <rect x="14" y="14" width="7" height="7" />
-            <rect x="3" y="14" width="7" height="7" />
-          </svg>
-          <span>工作总览</span>
-        </div>
-      </div>
-      <div class="nav-section">
-        <div class="nav-section-label">培训管理</div>
-        <div class="nav-item" data-page="training">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
-          <span>培训场次</span>
-        </div>
-        <div class="nav-item" data-page="budget">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <line x1="12" y1="1" x2="12" y2="23" />
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-          </svg>
-          <span>预算与开销</span>
-        </div>
-      </div>
-      <div class="nav-section">
-        <div class="nav-section-label">培训项目</div>
-        <div class="nav-item" data-page="aiknowledge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path
-              d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-            <line x1="12" y1="22.08" x2="12" y2="12" />
-          </svg>
-          <span>AI 知识库</span>
-        </div>
-        <div class="nav-item" data-page="finance">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-          </svg>
-          <span>金融小百科</span>
-        </div>
-        <div class="nav-item" data-page="caselib">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-            <path d="M8 7h8" />
-            <path d="M8 11h6" />
-          </svg>
-          <span>管理训练营优秀案例库</span>
-        </div>
-        <div class="nav-item" data-page="assessment">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-            <path d="M9 14l2 2 4-4" />
-          </svg>
-          <span>管理者测评报告库</span>
-        </div>
-      </div>
-    </nav>
+    <nav class="sidebar-nav primary-navigation" aria-label="主导航"></nav>
   </aside>
 
   <!-- 主内容区 -->
@@ -6513,7 +6267,7 @@ tr:hover td.empty-cell {
             <line x1="8" y1="13" x2="16" y2="13" />
             <line x1="8" y1="17" x2="16" y2="17" />
           </svg>
-          Excel
+          <span id="excelLabel">导出 Excel</span>
         </button>
         <button class="btn btn-secondary btn-sm" onclick="exportJson()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -6521,13 +6275,13 @@ tr:hover td.empty-cell {
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          JSON
+          导出完整备份（JSON）
         </button>
         <button class="btn btn-secondary btn-sm" onclick="openSyncModal()" id="syncBtn" title="云同步设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
           </svg>
-          <span id="syncBtnText">云同步</span>
+          <span>同步设置</span>
         </button>
         <button class="btn btn-secondary btn-sm" onclick="openBackupModal()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -6542,7 +6296,7 @@ tr:hover td.empty-cell {
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          导入
+          从备份恢复
         </button>
         <button class="btn btn-primary btn-sm" onclick="openMonthlyReportModal()" style="background: linear-gradient(135deg, #0ea5e9, #0f3d5e);">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -6559,7 +6313,7 @@ tr:hover td.empty-cell {
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
           </svg>
-          PDF
+          导出 PDF
         </button>
       </div>
     </header>
@@ -6827,7 +6581,6 @@ tr:hover td.empty-cell {
                     </svg></span>
                   本期看板
                 </h3>
-                <button class="btn btn-sm btn-secondary" onclick="newStationEpisode()">+ 新建期次</button>
               </div>
               <div class="card-body">
                 <div class="kanban-header" id="stationKanbanHeader">
@@ -6845,7 +6598,7 @@ tr:hover td.empty-cell {
                     <input type="number" id="stationEpisodePicker" class="select-sm" min="0" step="1"
                       placeholder="期数" />
                     <input type="text" id="stationTitlePicker" class="select-sm" placeholder="本期主题" />
-                    <button class="btn btn-sm btn-primary" type="button" onclick="confirmStationEpisode()">确定</button>
+                    <button class="btn btn-sm btn-primary" type="button" onclick="confirmEpisode('station')">确定</button>
                   </div>
                 </div>
                 <div class="kanban-summary" id="stationKanbanSummary"></div>
@@ -6908,9 +6661,6 @@ tr:hover td.empty-cell {
                 </div>
                 <div class="form-footer">
                   <button class="btn btn-primary" type="submit">保存记录</button>
-                  <button class="btn btn-warning" type="button" id="stationCancelBtn" style="display:none;"
-                    onclick="cancelStationEdit()">取消编辑</button>
-                  <button class="btn btn-secondary" type="button" onclick="resetStationForm()">清空</button>
                 </div>
               </form>
             </div>
@@ -6965,8 +6715,11 @@ tr:hover td.empty-cell {
               </h3>
             </div>
             <div class="card-body">
+              <div class="station-gestures">
+                <span id="stationRange" hidden></span><span id="stationGestureHint">横拖查看前后期次，双指缩放</span>
+              </div>
               <div class="chart-container chart-container-md">
-                <canvas id="stationChart"></canvas>
+                <canvas id="stationChart" tabindex="0" aria-label="广播站查看率趋势" aria-describedby="stationRange stationGestureHint"></canvas>
               </div>
             </div>
           </div>
@@ -6987,7 +6740,6 @@ tr:hover td.empty-cell {
                     </svg></span>
                   本期推进 (Timeline)
                 </h3>
-                <button class="btn btn-sm btn-secondary" onclick="newShareEpisode()">+ 新建期次</button>
               </div>
               <div class="card-body">
                 <div class="kanban-header" id="shareKanbanHeader">
@@ -7004,7 +6756,7 @@ tr:hover td.empty-cell {
                   <div class="kanban-episode-control">
                     <input type="number" id="shareEpisodePicker" class="select-sm" min="0" step="1" placeholder="期数" />
                     <input type="text" id="shareTitlePicker" class="select-sm" placeholder="本期主题" />
-                    <button class="btn btn-sm btn-primary" type="button" onclick="confirmShareEpisode()">确定</button>
+                    <button class="btn btn-sm btn-primary" type="button" onclick="confirmEpisode('share')">确定</button>
                   </div>
                 </div>
 
@@ -7051,7 +6803,7 @@ tr:hover td.empty-cell {
               <form id="shareForm">
                 <div class="form-grid form-grid-5">
                   <div class="form-group">
-                    <label class="form-label">期数</label>
+                    <label class="form-label">制作期号</label>
                     <input type="number" id="shareEpisode" min="1" placeholder="第几期" required />
                   </div>
                   <div class="form-group">
@@ -7064,15 +6816,15 @@ tr:hover td.empty-cell {
                   </div>
                   <div class="form-group">
                     <label class="form-label">参加人数</label>
-                    <input type="number" id="shareAttendees" min="0" required />
+                    <input type="number" id="shareAttendees" min="0" />
                   </div>
                   <div class="form-group">
                     <label class="form-label">公司总人数</label>
-                    <input type="number" id="shareTotal" min="1" required />
+                    <input type="number" id="shareTotal" min="1" />
                   </div>
                   <div class="form-group">
                     <label class="form-label">时长（分钟）</label>
-                    <input type="number" id="shareDuration" min="1" placeholder="分钟" required />
+                    <input type="number" id="shareDuration" min="1" placeholder="分钟" />
                   </div>
                   <div class="form-group span-3">
                     <label class="form-label">备注</label>
@@ -7082,7 +6834,6 @@ tr:hover td.empty-cell {
                 </div>
                 <div class="form-footer">
                   <button class="btn btn-primary" type="submit">保存记录</button>
-                  <button class="btn btn-secondary" type="button" onclick="resetShareForm()">清空</button>
                 </div>
               </form>
             </div>
@@ -7322,7 +7073,7 @@ tr:hover td.empty-cell {
         </div>
 
         <!-- Episode Detail Modal -->
-        <div class="modal-overlay" id="financeModal" style="display:none;">
+        <div class="modal-overlay" id="financeModal">
           <div class="modal-content fin-modal">
             <div class="modal-header">
               <h3 id="finModalTitle">编辑期次</h3>
@@ -7338,7 +7089,7 @@ tr:hover td.empty-cell {
                   </div>
                   <div class="form-group">
                     <label class="form-label">发布日期</label>
-                    <input type="date" id="finDate" required />
+                    <input type="date" id="finDate" />
                   </div>
                   <div class="form-group span-2">
                     <label class="form-label">本期主题</label>
@@ -7431,8 +7182,8 @@ tr:hover td.empty-cell {
             
             <!-- Tab 切换 -->
             <div class="case-tabs">
-              <button class="case-tab active" onclick="switchCaseTab('crosscultural')">跨文化管理案例库</button>
-              <button class="case-tab" onclick="switchCaseTab('manager')">管理者案例库</button>
+              <button class="case-tab active" onclick="switchCaseTab(this,'crosscultural')">跨文化管理案例库</button>
+              <button class="case-tab" onclick="switchCaseTab(this,'manager')">管理者案例库</button>
             </div>
 
             <!-- 跨文化管理案例库 Panel -->
@@ -8026,7 +7777,7 @@ tr:hover td.empty-cell {
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- 确认弹窗 -->
-  <div class="modal-overlay" id="confirmModal">
+  <div class="modal-overlay" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
     <div class="modal">
       <div class="modal-header" id="confirmTitle">确认操作</div>
       <div class="modal-body" id="confirmMessage" style="white-space:pre-line;max-height:55vh;overflow:auto">您确定要执行此操作吗？</div>
@@ -8063,13 +7814,7 @@ tr:hover td.empty-cell {
     <div class="modal sync-modal">
       <div class="modal-header">云同步设置</div>
       <div class="modal-body">
-        <div class="sync-status disconnected" id="syncStatusBox">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
-            <line x1="8" y1="8" x2="16" y2="16" />
-          </svg>
-          <span id="syncStatusText">未连接 - 请配置 GitHub Token</span>
-        </div>
+        <div class="sync-status" id="syncStatusBox"></div>
 
         <div class="sync-input-group">
           <label>GitHub Personal Access Token</label>
@@ -8105,70 +7850,34 @@ tr:hover td.empty-cell {
   </div>
 
   <!-- 月度总结报告弹窗 -->
-  <div class="modal-overlay" id="monthlyReportModal">
+  <div class="modal-overlay" id="monthlyReportModal" role="dialog" aria-modal="true" aria-label="导出报告">
     <div class="modal" style="max-width: 480px;">
-      <div class="modal-header" style="background: linear-gradient(135deg, #0f172a, #1e3a5f); color: white; border-radius: 12px 12px 0 0;">
-        生成月度总结报告
+      <div class="modal-header">导出报告</div>
+      <div class="modal-body export-options">
+        <p id="exportRange" class="field-help"></p>
+        <fieldset>
+          <legend>导出格式</legend>
+          <label><input type="checkbox" id="exportPdfCheck" checked>PDF · 一页简报</label>
+          <label><input type="checkbox" id="exportExcelCheck" checked>Excel · 详细记录</label>
+        </fieldset>
+        <fieldset>
+          <legend>Excel 明细</legend>
+          <label><input type="checkbox" id="includeTraining" checked>培训场次</label>
+          <label><input type="checkbox" id="includeBudget" checked>预算与开销</label>
+          <label><input type="checkbox" id="includeAI" checked>AI 内容</label>
+          <label><input type="checkbox" id="includeFinance" checked>金融百科</label>
+          <p class="field-help">勾选需要的明细。Excel 概览保留全部汇总指标。</p>
+        </fieldset>
       </div>
-      <div class="modal-body" style="padding: 24px;">
-        <div style="margin-bottom: 20px;">
-          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text);">选择月份</label>
-          <select id="reportMonthSelect" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 14px;">
-            <!-- 动态生成选项 -->
-          </select>
-        </div>
-
-        <div style="margin-bottom: 20px;">
-          <label style="display: block; margin-bottom: 12px; font-weight: 600; color: var(--text);">导出格式</label>
-          <div style="display: flex; gap: 12px;">
-            <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; border: 2px solid #0ea5e9; background: rgba(14, 165, 233, 0.1); cursor: pointer;">
-              <input type="checkbox" id="exportPdfCheck" checked style="width: 18px; height: 18px; accent-color: #0ea5e9;">
-              <div>
-                <div style="font-weight: 600; color: var(--text);">PDF</div>
-                <div style="font-size: 11px; color: var(--text-muted);">咨询报告风格</div>
-              </div>
-            </label>
-            <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; border: 2px solid #10b981; background: rgba(16, 185, 129, 0.1); cursor: pointer;">
-              <input type="checkbox" id="exportExcelCheck" checked style="width: 18px; height: 18px; accent-color: #10b981;">
-              <div>
-                <div style="font-weight: 600; color: var(--text);">Excel</div>
-                <div style="font-size: 11px; color: var(--text-muted);">多Sheet数据源</div>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; margin-bottom: 12px; font-weight: 600; color: var(--text);">包含内容</label>
-          <div style="display: grid; gap: 8px;">
-            <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg); cursor: pointer;">
-              <input type="checkbox" id="includeTraining" checked style="width: 16px; height: 16px;">
-              <span style="color: var(--text);">培训场次数据</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg); cursor: pointer;">
-              <input type="checkbox" id="includeBudget" checked style="width: 16px; height: 16px;">
-              <span style="color: var(--text);">预算与开销</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg); cursor: pointer;">
-              <input type="checkbox" id="includeAI" checked style="width: 16px; height: 16px;">
-              <span style="color: var(--text);">AI 知识库活动</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg); cursor: pointer;">
-              <input type="checkbox" id="includeFinance" checked style="width: 16px; height: 16px;">
-              <span style="color: var(--text);">金融小百科</span>
-            </label>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer" style="border-top: 1px solid var(--border); padding: 16px 24px;">
+      <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeMonthlyReportModal()">取消</button>
-        <button class="btn btn-primary" onclick="generateMonthlyReport()" style="background: linear-gradient(135deg, #0ea5e9, #0f3d5e);">
+        <button class="btn btn-primary" onclick="generateMonthlyReport()">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          一键生成
+          导出
         </button>
       </div>
     </div>
@@ -8182,7 +7891,8 @@ tr:hover td.empty-cell {
     const state = {
       sessions: [],
       budgets: [],
-      expenses: [],  // 新增：独立的开销记录表
+      expenses: [],
+      financeWiki: [],
       aiStations: [],
       aiShares: [],
       aiStationTitles: {},
@@ -8218,14 +7928,19 @@ tr:hover td.empty-cell {
       else if (type === 'error') icon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
       else icon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
 
-      toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${message}</span>`;
-      container.appendChild(toast);
-
-      // 3秒后移除
-      setTimeout(() => {
-        toast.style.animation = 'toast-out 0.3s forwards';
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      toast.setAttribute('role',type === 'error' ? 'alert' : 'status');
+      toast.innerHTML = `<span class="toast-icon" aria-hidden="true">${icon}</span><span></span>`;
+      toast.lastElementChild.textContent = message;
+      // 对话框处于最上层时，校验提示也必须在里面可见。
+      const dialog = document.querySelector('dialog[open]');
+      const host = dialog && type === 'error' ? dialog : container;
+      const previous = host.querySelector(':scope > .toast');
+      if (previous) previous.remove();
+      host.append(toast);
+      LDMotion.enter(toast);
+      if (type !== 'progress') setTimeout(() => {
+        if (toast.isConnected) LDMotion.dismiss(toast);
+      }, type === 'error' ? 5500 : 2600);
     }
 
     // Confirm 弹窗
@@ -8234,6 +7949,10 @@ tr:hover td.empty-cell {
 
     function showConfirm(message, onConfirm) {
       document.getElementById('confirmMessage').textContent = message;
+      const replace=message.includes('导入后将替换');
+      const remove=message.includes('删除');
+      document.getElementById('confirmTitle').textContent=replace?'核对恢复范围':remove?'确认删除记录':'请确认本次操作';
+      document.getElementById('confirmBtn').textContent=replace?'确认恢复':remove?'确认删除':'确认';
       modalEl.classList.add('active');
       currentConfirmCallback = onConfirm;
     }
@@ -8396,53 +8115,14 @@ tr:hover td.empty-cell {
       return true;
     }
 
-    // Update sync UI
     function updateSyncUI() {
-      const statusBox = document.getElementById('syncStatusBox');
-      const statusText = document.getElementById('syncStatusText');
       const tokenInput = document.getElementById('githubTokenInput');
       const repoInput = document.getElementById('githubRepoInput');
       const pathInput = document.getElementById('githubPathInput');
-      const lastTimeEl = document.getElementById('syncLastTime');
-      const syncBtnText = document.getElementById('syncBtnText');
-
-      if (statusBox && statusText) {
-        if (syncSettings.enabled && syncSettings.token) {
-          statusBox.className = 'sync-status connected';
-          statusBox.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
-              <polyline points="8 14 11 17 16 12"/>
-            </svg>
-            <span id="syncStatusText">已连接 ✓</span>
-          `;
-        } else {
-          statusBox.className = 'sync-status disconnected';
-          statusBox.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
-              <line x1="8" y1="8" x2="16" y2="16"/>
-            </svg>
-            <span id="syncStatusText">未连接 - 请配置 GitHub Token</span>
-          `;
-        }
-      }
-
       if (tokenInput) tokenInput.value = syncSettings.token || '';
       if (repoInput) repoInput.value = syncSettings.repo || 'coriaxu/surfin-ld-system';
       if (pathInput) pathInput.value = syncSettings.path || 'user-data.json';
-
-      if (lastTimeEl) {
-        if (syncSettings.lastSync) {
-          lastTimeEl.textContent = `上次同步: ${new Date(syncSettings.lastSync).toLocaleString('zh-CN')}`;
-        } else {
-          lastTimeEl.textContent = '';
-        }
-      }
-
-      if (syncBtnText) {
-        syncBtnText.textContent = syncSettings.enabled ? '云同步 ✓' : '云同步';
-      }
+      syncController.emit();
     }
 
     // Modal handlers
@@ -8463,38 +8143,11 @@ tr:hover td.empty-cell {
        月度总结报告功能
        ========================================= */
 
-    // 打开月度报告弹窗
-    window.openMonthlyReportModal = function () {
-      const modal = document.getElementById('monthlyReportModal');
-      if (modal) {
-        populateMonthOptions();
-        modal.classList.add('active');
-      }
-    };
-
     // 关闭月度报告弹窗
     window.closeMonthlyReportModal = function () {
       const modal = document.getElementById('monthlyReportModal');
       if (modal) modal.classList.remove('active');
     };
-
-    // 填充月份选项（最近12个月）
-    function populateMonthOptions() {
-      const select = document.getElementById('reportMonthSelect');
-      if (!select) return;
-      select.innerHTML = '';
-      const now = new Date();
-      for (let i = 0; i < 12; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = `${d.getFullYear()}年${d.getMonth() + 1}月`;
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = label;
-        if (i === 0) option.selected = true;
-        select.appendChild(option);
-      }
-    }
 
     window.testSyncConnection = async function () {
       try {
@@ -8591,7 +8244,6 @@ tr:hover td.empty-cell {
         syncSettings.repo = repo;
         syncSettings.path = path;
         syncSettings.enabled = true;
-        syncSettings.lastSync = new Date().toISOString();
         localStorage.setItem(SYNC_SETTINGS_KEY, JSON.stringify(syncSettings));
 
         showToast('已从云端恢复数据，页面将刷新', 'success');
@@ -8601,13 +8253,7 @@ tr:hover td.empty-cell {
       }
     };
 
-    // Initialize sync UI on page load
-    document.addEventListener('DOMContentLoaded', () => {
-      updateSyncUI();
-    });
     // ========== End Cloud Sync ==========
-
-    function calcManHours(s) { return Number(s.people) * Number(s.duration); }
 
     // 侧边栏收起/展开
     const sidebar = document.getElementById('sidebar');
@@ -8627,63 +8273,23 @@ tr:hover td.empty-cell {
         sidebar.classList.toggle('open', !collapse);
         return;
       }
-      if (collapse) {
-        sidebar.classList.add('collapsed');
-        mainWrapper.classList.add('expanded');
-      } else {
-        sidebar.classList.remove('collapsed');
-        mainWrapper.classList.remove('expanded');
-      }
+      LDMotion.reflow([document.getElementById('mainContent'),document.querySelector('.topbar-left')],()=>{
+        sidebar.classList.toggle('collapsed',collapse);
+        mainWrapper.classList.toggle('expanded',collapse);
+      });
       localStorage.setItem('sidebar_collapsed', collapse);
     }
 
     sidebarToggle.addEventListener('click', () => toggleSidebar(true));
     sidebarOpen.addEventListener('click', () => toggleSidebar(false));
 
-    // 导航
-    document.querySelectorAll('.nav-item').forEach(item => {
-      item.addEventListener('click', () => {
-        const page = item.dataset.page;
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-        item.classList.add('active');
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.getElementById('page-' + page).classList.add('active');
-        document.getElementById('pageTitle').textContent = pageTitles[page];
-        if (page === 'aiknowledge') {
-          requestAnimationFrame(() => {
-            renderAIKnowledge();
-          });
-        }
-      });
-    });
+    function showPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+      document.getElementById('pageTitle').textContent = pageTitles[page];
+    }
 
-    function renderSessions() {
-      const tbody = document.getElementById('sessionTable');
-      tbody.innerHTML = '';
-      if (state.sessions.length === 0) {
-        tbody.innerHTML = '<tr><td class="empty-cell" colspan="9">暂无培训记录</td></tr>';
-        return;
-      }
-      state.sessions.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(item => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${item.date}</td>
-          <td>${item.course}</td>
-          <td>${item.project}</td>
-          <td>${item.lecturer}</td>
-          <td>${item.people}</td>
-          <td>${item.duration}h</td>
-          <td><strong>${calcManHours(item)}</strong></td>
-          <td>${item.note || '-'}</td>
-          <td>
-            <div class="actions-row">
-              <button class="btn btn-edit" onclick="editSession('${item.id}')">编辑</button>
-              <button class="btn btn-delete" onclick="deleteSession('${item.id}')">删除</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(row);
-      });
+    function budgetsNewestFirst() {
+      return [...state.budgets].sort((a, b) => b.month.localeCompare(a.month));
     }
 
     function renderBudgets() {
@@ -8693,19 +8299,19 @@ tr:hover td.empty-cell {
         tbody.innerHTML = '<tr><td class="empty-cell" colspan="7">暂无预算记录</td></tr>';
         return;
       }
-      state.budgets.sort((a, b) => b.month.localeCompare(a.month)).forEach(item => {
+      budgetsNewestFirst().forEach(item => {
         // 从 expenses 中计算该月份+类型的实际支出
-        const spent = getSpentByMonthType(item.month, item.type);
-        const remain = Number(item.amount) - spent;
+        const {value:spent, pending} = getSpentByMonthType(item.month, item.type);
+        const remain = pending || LDDomain.number(item.amount) === null ? null : item.amount - spent;
         const typeLabel = item.type === 'regular' ? '<span class="tag tag-primary">常规</span>' : '<span class="tag tag-warning">特殊</span>';
-        const remainClass = remain >= 0 ? 'val-positive' : 'val-negative';
+        const remainClass = remain === null ? '' : remain >= 0 ? 'val-positive' : 'val-negative';
         const row = document.createElement('tr');
         row.innerHTML = `
           <td>${item.month}</td>
           <td>${typeLabel}</td>
-          <td>¥${Number(item.amount).toLocaleString()}</td>
-          <td>¥${spent.toLocaleString()}</td>
-          <td class="${remainClass}">¥${remain.toLocaleString()}</td>
+          <td>${LDReport.money(LDDomain.number(item.amount))}</td>
+          <td>${LDReport.money(spent)}${pending ? " · " + pending + " 笔待补" : ""}</td>
+          <td class="${remainClass}">${LDReport.money(remain)}</td>
           <td>${item.note || '-'}</td>
           <td>
             <div class="actions-row">
@@ -8718,46 +8324,10 @@ tr:hover td.empty-cell {
       });
     }
 
-    // 辅助函数：计算指定月份+类型的总支出
     function getSpentByMonthType(month, type) {
-      if (!state.expenses || !Array.isArray(state.expenses)) return 0;
-      return state.expenses
-        .filter(e => e.month === month && e.type === type)
-        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      return LDReport.spending(state, [month], LDReport.today(), type).spend;
     }
 
-    // 辅助函数：计算指定月份的总支出
-
-    // 渲染开销记录表格
-    function renderExpenses() {
-      const tbody = document.getElementById('expenseTable');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-      if (!state.expenses || state.expenses.length === 0) {
-        tbody.innerHTML = '<tr><td class="empty-cell" colspan="6">暂无开销记录</td></tr>';
-        return;
-      }
-      state.expenses.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(item => {
-        const typeLabel = item.type === 'regular' ? '<span class="tag tag-primary">常规</span>' : '<span class="tag tag-warning">特殊</span>';
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${item.date}</td>
-          <td>${item.month}</td>
-          <td>${typeLabel}</td>
-          <td>¥${Number(item.amount).toLocaleString()}</td>
-          <td>${item.desc || '-'}</td>
-          <td>
-            <div class="actions-row">
-              <button class="btn btn-edit" onclick="editExpense('${item.id}')">编辑</button>
-              <button class="btn btn-delete" onclick="deleteExpense('${item.id}')">删除</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(row);
-      });
-    }
-
-    // 渲染预实对比视图
     function renderBudgetCompare() {
       const container = document.getElementById('budgetCompareContainer');
       if (!container) return;
@@ -8766,7 +8336,7 @@ tr:hover td.empty-cell {
       const months = [...new Set(state.budgets.map(b => b.month))].sort().reverse();
 
       if (months.length === 0) {
-        container.innerHTML = '<div class="empty-state">暂无预算数据，请先在"预算计划"中添加预算</div>';
+        container.innerHTML = '<div class="empty-state">尚未设置预算，仍可记录开销。</div>';
         return;
       }
 
@@ -8776,17 +8346,17 @@ tr:hover td.empty-cell {
         const monthBudgets = state.budgets.filter(b => b.month === month);
 
         monthBudgets.forEach(budget => {
-          const spent = getSpentByMonthType(month, budget.type);
-          const remain = Number(budget.amount) - spent;
-          const percent = budget.amount > 0 ? Math.min((spent / budget.amount) * 100, 100) : 0;
+          const {value:spent, pending} = getSpentByMonthType(month, budget.type);
+          const remain = pending || LDDomain.number(budget.amount) === null ? null : budget.amount - spent;
+          const percent = remain !== null && budget.amount > 0 ? spent / budget.amount * 100 : null;
           const typeLabel = budget.type === 'regular' ? '常规项目' : '特殊项目';
 
           let progressClass = 'safe';
           if (percent >= 90) progressClass = 'danger';
           else if (percent >= 70) progressClass = 'warning';
 
-          const badgeClass = remain >= 0 ? 'surplus' : 'deficit';
-          const badgeText = remain >= 0 ? `结余 ¥${remain.toLocaleString()}` : `超支 ¥${Math.abs(remain).toLocaleString()}`;
+          const badgeClass = remain === null ? '' : remain >= 0 ? 'surplus' : 'deficit';
+          const badgeText = remain === null ? '金额待补' : remain >= 0 ? `结余 ¥${remain.toLocaleString()}` : `超支 ¥${Math.abs(remain).toLocaleString()}`;
 
           html += `
             <div class="compare-card">
@@ -8795,11 +8365,11 @@ tr:hover td.empty-cell {
                 <span class="compare-badge ${badgeClass}">${badgeText}</span>
               </div>
               <div class="compare-progress">
-                <div class="compare-progress-bar ${progressClass}" style="width: ${percent}%"></div>
+                <div class="compare-progress-bar ${progressClass}" style="width: ${Math.min(percent ?? 0, 100)}%"></div>
               </div>
               <div class="compare-stats">
-                <span>预算 <span class="compare-amount">¥${Number(budget.amount).toLocaleString()}</span></span>
-                <span>已用 <span class="compare-amount">¥${spent.toLocaleString()}</span> (${percent.toFixed(1)}%)</span>
+                <span>预算 <span class="compare-amount">${LDReport.money(LDDomain.number(budget.amount))}</span></span>
+                <span>已用 <span class="compare-amount">${LDReport.money(spent)}</span>${percent === null ? "" : " (" + percent.toFixed(1) + "%)"}</span>
               </div>
             </div>
           `;
@@ -8840,13 +8410,12 @@ tr:hover td.empty-cell {
       document.getElementById('sessionPeople').value = item.people;
       document.getElementById('sessionDuration').value = item.duration;
       document.getElementById('sessionNote').value = item.note;
-      document.querySelector('.nav-item[data-page="training"]').click();
     };
 
     window.deleteSession = function (id) {
       showConfirm('确认删除这条培训记录吗？此操作不可恢复。', () => {
         state.sessions = state.sessions.filter(s => s.id !== id);
-        persist(); renderAll();
+        persist();
         showToast('记录已删除', 'success');
       });
     };
@@ -8859,15 +8428,12 @@ tr:hover td.empty-cell {
       document.getElementById('budgetType').value = item.type;
       document.getElementById('budgetAmount').value = item.amount;
       document.getElementById('budgetNote').value = item.note || '';
-      // 切换到预算页面并激活预算计划Tab
-      document.querySelector('.nav-item[data-page="budget"]').click();
-      switchBudgetTab('budget-plan');
     };
 
     window.deleteBudget = function (id) {
       showConfirm('确认删除这条预算记录吗？此操作不可恢复。', () => {
         state.budgets = state.budgets.filter(s => s.id !== id);
-        persist(); renderAll();
+        persist();
         showToast('记录已删除', 'success');
       });
     };
@@ -8882,16 +8448,13 @@ tr:hover td.empty-cell {
       document.getElementById('expenseType').value = item.type;
       document.getElementById('expenseAmount').value = item.amount;
       document.getElementById('expenseDesc').value = item.desc || '';
-      // 切换到预算页面并激活开销记录Tab
-      document.querySelector('.nav-item[data-page="budget"]').click();
-      switchBudgetTab('expense-list');
     };
 
     // 开销删除功能
     window.deleteExpense = function (id) {
       showConfirm('确认删除这条开销记录吗？此操作不可恢复。', () => {
         state.expenses = state.expenses.filter(e => e.id !== id);
-        persist(); renderAll();
+        persist();
         showToast('开销已删除', 'success');
       });
     };
@@ -8900,7 +8463,6 @@ tr:hover td.empty-cell {
     // 预算功能默认收起：一条预算都没有时，只显示开销。要用预算，把下面改成 true，或录入第一条预算。
     const SHOW_BUDGET = false;
     function syncBudgetVisibility() { document.documentElement.classList.toggle('has-budget', SHOW_BUDGET || state.budgets.length > 0); }
-    document.addEventListener('ld-data-updated', syncBudgetVisibility);
 
     function switchBudgetTab(tabId) {
       document.querySelectorAll('.budget-tab').forEach(t => t.classList.remove('active'));
@@ -8909,16 +8471,9 @@ tr:hover td.empty-cell {
       if (tab) tab.classList.add('active');
       const panel = document.getElementById('panel-' + tabId);
       if (panel) panel.classList.add('active');
-      // 切换到预实对比时刷新数据
-      if (tabId === 'budget-compare') {
-        renderBudgetCompare();
-      }
     }
 
-    // The workflow binds the shared period renderer before the interactive dashboard is ready.
-    function renderStats() {}
-
-    let hoursChart, budgetChart, costPie;
+    let hoursChart, budgetChart, costPie, drawnYear, chartTheme;
 
     // Shared chart typography and tooltip styling, read from the active theme.
     function applyChartDefaults() {
@@ -8935,8 +8490,9 @@ tr:hover td.empty-cell {
         Object.assign(d.plugins.legend.labels, { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 14 });
         Object.assign(d.plugins.tooltip, { backgroundColor: read('--text-strong', '#1F2421'), titleColor: read('--mz-surface', '#fff'), bodyColor: read('--mz-surface', '#fff'), padding: 10, cornerRadius: 10, boxPadding: 4, caretSize: 5, titleFont: { size: 12, weight: '600' }, bodyFont: { size: 12 } });
         d.scale.ticks.maxRotation = 0;
-        // 明账 2.0：进场时线条描出、柱子升起；系统要求减少动态效果时直接画出结果。
-        Object.assign(d.animation, { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700, easing: 'easeOutQuart' });
+        // 避免数据从零重播。手势、换色与尺寸变化直接绘制实际数值。
+        d.animation.duration = 0;
+        d.transitions.active.animation.duration = 0;
         if (d.transitions?.resize?.animation) d.transitions.resize.animation.duration = 0;
         d.elements.point.hoverRadius = 5; d.elements.point.hoverBorderWidth = 2;
         d.scale.ticks.autoSkipPadding = 14;
@@ -8971,10 +8527,10 @@ tr:hover td.empty-cell {
     }
 
     function renderCharts() {
+      if (!window.Chart) return;
       applyChartDefaults();
-      const report=window.getDashboardAggregate?.();
-      const chartState=report ? {sessions:report.sessions,budgets:report.budgets,expenses:report.expenses} : state;
-      const costState=window.getDashboardAggregate?.('selected') || chartState;
+      const chartState = window.getDashboardAggregate();
+      const costState=window.getDashboardAggregate('selected');
       const styles = getComputedStyle(document.documentElement);
       const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
       const colors = {
@@ -8993,12 +8549,23 @@ tr:hover td.empty-cell {
       colors.brand = read('--mz-series-1', colors.primary);
       colors.surface = read('--mz-surface', '#fff');
 
+      // 月度与累计切换时，年度趋势本身没有改变。
+      const theme = document.documentElement.dataset.accent + document.documentElement.classList.contains('is-dark');
+      if (drawnYear!==chartState || theme!==chartTheme) {
+        drawYearCharts(chartState, colors);
+        drawnYear=chartState;
+        chartTheme=theme;
+      }
+      drawCostPie(costState,colors);
+    }
+
+    function drawYearCharts(chartState,colors) {
       const byMonth = {};
       chartState.sessions.forEach(s => {
         const month = s.date.slice(0, 7);
         byMonth[month] = (byMonth[month] || 0) + (LDReport.hours(s) || 0);
       });
-      const monthKeys = report ? report.period.months : Object.keys(byMonth).sort();
+      const monthKeys = chartState.period.months;
       const hoursData = monthKeys.map(m => { const rows=chartState.sessions.filter(s=>s.date.startsWith(m)); return rows.length && rows.every(s=>LDReport.hours(s)===null)?null:Math.round((byMonth[m]||0)*100)/100; });
 
       if (hoursChart) hoursChart.destroy();
@@ -9019,7 +8586,7 @@ tr:hover td.empty-cell {
             pointBackgroundColor: colors.surface,
             pointBorderColor: colors.hours,
             // 本月还没过完：最后一段画虚线
-            segment: { borderDash: ctx => report?.period.ongoing && ctx.p1DataIndex === monthKeys.length - 1 ? [4, 4] : undefined },
+            segment: { borderDash: ctx => chartState.period.partialMonth && ctx.p1DataIndex === monthKeys.length - 1 ? [4, 4] : undefined },
             pointBorderWidth: 2,
             borderWidth: 2.2
           }]
@@ -9036,14 +8603,10 @@ tr:hover td.empty-cell {
         }
       });
 
-      // 修复：months 应该是预算月份 + 开销月份的并集
-      // 原版只从 chartState.budgets 抽月份，导致没有预算但有开销时图表完全空白
-      const budgetMonths = chartState.budgets.map(b => b.month);
-      const expenseMonths = (chartState.expenses || []).map(e => e.month).filter(m => m);
-      const months = report ? report.period.months : [...new Set([...budgetMonths, ...expenseMonths])].sort();
-      const budgetAmount = months.map(m => { const entries=chartState.budgets.filter(b=>b.month===m); const known=entries.map(b=>LDDomain.number(b.amount)).filter(n=>n!==null); return known.length?Math.round(known.reduce((a,b)=>a+b,0)*100)/100:null; });
-      // 从 expenses 计算每月实际支出
-      const budgetSpent = months.map(m => Math.round(chartState.expenses.filter(e=>e.month===m).reduce((n,e)=>n+Number(e.amount||0),0)*100)/100);
+      const months = chartState.period.months;
+      const costs = months.map(month => LDReport.spending(chartState, [month], chartState.period.asOf));
+      const budgetAmount = costs.map(c => c.budgets.length ? c.budget.value : null);
+      const budgetSpent = costs.map(c => c.spend.value);
 
       // 没设预算时在卡片标题旁说明，图里只有实际支出
       const budgetTitle = document.getElementById('budgetChart')?.closest('.card')?.querySelector('.card-title');
@@ -9079,6 +8642,9 @@ tr:hover td.empty-cell {
         }
       });
 
+    }
+
+    function drawCostPie(costState,colors) {
       // 从 expenses 计算常规/特殊开销
       const costRegular = Math.round((costState.expenses || []).filter(e=>e.type==='regular').reduce((s,e)=>s+Number(e.amount||0),0)*100)/100;
       const costSpecial = Math.round((costState.expenses || []).filter(e=>e.type==='special').reduce((s,e)=>s+Number(e.amount||0),0)*100)/100;
@@ -9176,16 +8742,8 @@ tr:hover td.empty-cell {
       });
     }
 
-    function normalizeTaskEpisodes(list) {
-      return list.map(item => {
-        const episode = parseEpisodeLike(item.episode);
-        return Number.isFinite(episode) ? { ...item, episode } : item;
-      });
-    }
-
-
-
-
+    // 当前浏览的期次不写入台账。整库恢复时跟随备份中的期次。
+    let boardSelection = {};
 
     function applyImportedState(payload) {
       state.sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
@@ -9193,8 +8751,8 @@ tr:hover td.empty-cell {
       state.expenses = Array.isArray(payload.expenses) ? payload.expenses : [];  // 新增：加载开销数据
       state.aiStations = Array.isArray(payload.aiStations) ? normalizeEpisodeList(payload.aiStations) : [];
       state.aiShares = Array.isArray(payload.aiShares) ? normalizeEpisodeList(payload.aiShares) : [];
-      state.aiStationTasks = Array.isArray(payload.aiStationTasks) ? normalizeTaskEpisodes(payload.aiStationTasks) : [];
-      state.aiShareTasks = Array.isArray(payload.aiShareTasks) ? normalizeTaskEpisodes(payload.aiShareTasks) : [];
+      state.aiStationTasks = Array.isArray(payload.aiStationTasks) ? normalizeEpisodeList(payload.aiStationTasks) : [];
+      state.aiShareTasks = Array.isArray(payload.aiShareTasks) ? normalizeEpisodeList(payload.aiShareTasks) : [];
       state.aiStationTitles = payload.aiStationTitles && typeof payload.aiStationTitles === 'object' ? payload.aiStationTitles : {};
       state.aiShareTitles = payload.aiShareTitles && typeof payload.aiShareTitles === 'object' ? payload.aiShareTitles : {};
       const stationEpisode = parseEpisodeLike(payload.currentStationEpisode);
@@ -9262,9 +8820,9 @@ tr:hover td.empty-cell {
       const original = JSON.stringify(state);
       showConfirm('导入后将替换以下数据' + ((syncSettings.enabled && syncSettings.token) ? '，并同步到云端' : '') + '。\n\n' + lines.join('\n') + '\n\n确认替换吗？', () => {
         if (JSON.stringify(state) !== original) { showToast('当前台账已变化，请重新预览备份', 'error'); return; }
-        try { applyImportedState(next); persist(); }
+        try { applyImportedState(next); boardSelection = {}; persist(); }
         catch (error) { applyImportedState(JSON.parse(original)); showToast('导入失败：' + error.message, 'error'); return; }
-        renderAll(); renderAIKnowledge(); onSuccess?.(); showToast('数据导入成功', 'success');
+        onSuccess?.(); showToast('数据导入成功', 'success');
       });
     }
 
@@ -9367,7 +8925,7 @@ tr:hover td.empty-cell {
       backupCodeInput.addEventListener('input', () => updateBackupMeta());
     }
 
-    window.exportExcel = async function () {
+    async function exportLedgerExcel() {
       await LDExportLibs.need('xlsx');
       const wb = XLSX.utils.book_new();
 
@@ -9379,21 +8937,21 @@ tr:hover td.empty-cell {
         '讲师': s.lecturer,
         '人数': s.people,
         '时长(h)': s.duration,
-        '总人时': calcManHours(s),
+        '总人时': LDReport.hours(s) ?? '待补',
         '备注': s.note || ''
       }));
       const ws1 = XLSX.utils.json_to_sheet(sessionsData);
       XLSX.utils.book_append_sheet(wb, ws1, '培训记录');
 
       // 预算记录表
-      const budgetsData = state.budgets.map(b => {
-        const spent = getSpentByMonthType(b.month, b.type);
+      const budgetsData = budgetsNewestFirst().map(b => {
+        const {value:spent, pending} = getSpentByMonthType(b.month, b.type);
         return {
           '月份': b.month,
           '类型': b.type === 'regular' ? '常规' : '特殊',
           '预算': b.amount,
-          '实际': spent,
-          '剩余': b.amount - spent,
+          '实际': spent ?? '待补',
+          '剩余': pending || LDDomain.number(b.amount) === null ? '待补' : b.amount - spent,
           '备注': b.note || ''
         };
       });
@@ -9412,34 +8970,14 @@ tr:hover td.empty-cell {
       XLSX.utils.book_append_sheet(wb, ws3, '开销明细');
 
       XLSX.writeFile(wb, 'Surfin学习发展数据.xlsx');
-    };
+    }
 
-    window.exportPdf = async function () {
-      const activePageId = document.querySelector('.page.active').id;
-      const element = document.querySelector('.page.active');
-      await LDExportLibs.need('jspdf', 'html2canvas');
-      const canvas = await html2canvas(element, { scale: 3, useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jspdf.jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgProps = pdf.getImageProperties(imgData);
-      const ratio = Math.min(pageWidth / imgProps.width, pageHeight / imgProps.height);
-      const imgWidth = imgProps.width * ratio * 0.9;
-      const imgHeight = imgProps.height * ratio * 0.9;
-      pdf.addImage(imgData, 'PNG', (pageWidth - imgWidth) / 2, 10, imgWidth, imgHeight);
-      pdf.save(`Surfin-${pageTitles[activePageId.replace('page-', '')]}.pdf`);
-    };
-
-    function renderAll() {
-      renderSessions();
-      renderBudgets();
-      renderExpenses();
-      renderBudgetCompare();
-      renderStats();
-      renderCharts();
-      renderFinanceWiki();
-      document.dispatchEvent(new Event('ld-data-updated'));
+    // 数据保存成功后原样合上。下次打开时由新增或编辑入口填充字段。
+    function finishEntry(form, id) {
+      const drawer=form.closest('dialog');
+      drawer?.close();
+      const row=[...document.querySelectorAll('.page.active tr [data-record]')].find(b=>b.dataset.record===id)?.closest('tr');
+      if (row) LDMotion.play(row,[{backgroundColor:'var(--mz-accent-tint)'},{backgroundColor:'transparent'}],3);
     }
 
     // 开销日期改了，归属月份跟着走（新增时）；要跨月归属再单独改月份。
@@ -9447,8 +8985,10 @@ tr:hover td.empty-cell {
       if (!document.getElementById('expenseId').value && e.target.value) document.getElementById('expenseMonth').value = e.target.value.slice(0, 7);
     });
     document.addEventListener('keydown', e => {
-      // Esc 关掉最上层的旧式弹窗；原生 dialog 自带 Esc。
+      // Esc 只退出最上层，原生 dialog 自带 Esc。
+      if (e.key==='Escape' && document.querySelector('.mz-month-panel:not([inert]), .row-more[open], .workbench-tools[open]')) return;
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        if (modalEl.classList.contains('active')) { e.preventDefault(); closeConfirm(false); return; }
         const overlay = [...document.querySelectorAll('.modal-overlay.active')].pop();
         if (overlay && overlay.id !== 'confirmModal') { e.preventDefault(); overlay.classList.remove('active'); }
       }
@@ -9474,7 +9014,7 @@ tr:hover td.empty-cell {
       const existing = state.sessions.find(s => s.id === payload.id);
       if (existing) Object.assign(existing, payload);
       else state.sessions.push(payload);
-      persist(); resetSessionForm(); renderAll();
+      persist(); finishEntry(e.currentTarget, payload.id);
       showToast('培训记录已保存', 'success');
     });
 
@@ -9490,7 +9030,7 @@ tr:hover td.empty-cell {
       const existing = state.budgets.find(b => b.id === payload.id);
       if (existing) Object.assign(existing, payload);
       else state.budgets.push(payload);
-      persist(); resetBudgetForm(); renderAll();
+      persist(); finishEntry(e.currentTarget, payload.id);
       showToast('预算记录已保存', 'success');
     });
 
@@ -9508,34 +9048,33 @@ tr:hover td.empty-cell {
       const existing = state.expenses.find(ex => ex.id === payload.id);
       if (existing) Object.assign(existing, payload);
       else state.expenses.push(payload);
-      persist(); resetExpenseForm(); renderAll();
+      persist(); finishEntry(e.currentTarget, payload.id);
       showToast('开销记录已保存', 'success');
     });
 
     // 预算模块 Tab 切换事件
     document.querySelectorAll('.budget-tab').forEach(tab => {
       tab.addEventListener('click', () => {
+        if (tab.classList.contains('active')) return;
+        const previous = document.querySelector('.budget-tab.active');
         switchBudgetTab(tab.dataset.tab);
+        renderCurrentPage();
+        LDMotion.enter(document.getElementById('panel-'+tab.dataset.tab), tab.offsetLeft > previous.offsetLeft ? 1 : -1);
       });
     });
 
-    // 初始化
-    (async () => {
-      await initData();
-
-      renderAll();
-    })();
-
     // ============ AI 知识库功能 ============
 
-    // Tab 切换
+    function selectAITab(kind) {
+      document.querySelectorAll('.ai-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === kind));
+      document.querySelectorAll('.ai-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + kind));
+    }
     document.querySelectorAll('.ai-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.ai-panel').forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
-        refreshAICharts(tab.dataset.tab);
+        if (tab.classList.contains('active')) return;
+        selectAITab(tab.dataset.tab);
+        renderCurrentPage();
+        LDMotion.enter(document.getElementById('panel-'+tab.dataset.tab),tab.dataset.tab==='share'?1:-1);
       });
     });
 
@@ -9571,17 +9110,6 @@ tr:hover td.empty-cell {
       '数据回收': '数据回收与查看率'
     };
 
-    const shareStageDefs = [
-      { id: 'theme', title: '主题确定', desc: '目标与受众', wip: 1, accent: 'var(--primary)' },
-      { id: 'dev', title: '课程开发', desc: '课件/脚本', wip: 1, accent: 'var(--primary-light)' },
-      { id: 'material', title: '宣发物料', desc: '文案/海报/码', wip: 1, accent: 'var(--accent-warning)' },
-      { id: 'notify1', title: '首轮通知', desc: '全员宣发(T-6)', wip: 1, accent: 'var(--accent-success)' },
-      { id: 'notify2', title: '二轮通知', desc: '提醒/确认(T-2)', wip: 1, accent: 'var(--accent-success)' },
-      { id: 'group', title: '建群倒计时', desc: '双群/海报', wip: 1, accent: 'var(--accent-info)' },
-      { id: 'execute', title: '培训执行', desc: '现场与互动', wip: 1, accent: 'var(--accent-danger)' },
-      { id: 'archive', title: '数据归档', desc: '人数与档案', wip: 1, accent: 'var(--text-muted)' }
-    ];
-
     const shareTaskTemplate = [
       { name: '主题确定', stage: 'theme', tool: '需求对齐', output: '主题&目标', detail: '明确人群', owner: '' },
       { name: '课程开发', stage: 'dev', tool: 'PPT/脚本', output: '课件', detail: '内容开发', owner: '' },
@@ -9595,7 +9123,6 @@ tr:hover td.empty-cell {
 
     const shareTaskAliases = {};
     const stationTaskTemplateMap = new Map(stationTaskTemplate.map(task => [task.name, task]));
-    const shareTaskTemplateMap = new Map(shareTaskTemplate.map(task => [task.name, task]));
 
     // 分类标签映射
     const categoryMap = {
@@ -9610,13 +9137,7 @@ tr:hover td.empty-cell {
     let stationChart = null;
     let shareChart = null;
     let stationChartRange = { start: 0, count: 12 };
-    const stationChartGesture = {
-      wheelDelta: 0,
-      zoomDelta: 0,
-      touchDistance: null,
-      touchCenterX: null
-    };
-    let stationChartGesturesBound = false;
+    let chartFrame=0, stationChartGesturesBound=false;
 
     function parseEpisodeValue(value) {
       const trimmed = String(value).trim();
@@ -9655,163 +9176,67 @@ tr:hover td.empty-cell {
       if (item && title) item.title = title;
     }
 
-    function ensureEpisodeTasks(taskList, episode, template, aliasMap) {
-      let added = false;
-      const existing = taskList.filter(task => task.episode === episode);
-      template.forEach(task => {
-        const hasTask = existing.some(item => item.name === task.name || aliasMap[item.name] === task.name);
-        if (!hasTask) {
-          taskList.push({
-            id: uid(),
-            episode,
-            name: task.name,
-            stage: task.stage,
-            tool: task.tool,
-            output: task.output,
-            detail: task.detail,
-            owner: task.owner,
-            done: false
-          });
-          added = true;
-        }
-      });
-      return added;
-    }
-
-    function applyStationEpisode(episode) {
-      state.currentStationEpisode = episode;
-      ensureEpisodeTasks(state.aiStationTasks, episode, stationTaskTemplate, stationTaskAliases);
-      persist();
-      renderStationKanban();
-      const formInput = document.getElementById('stationEpisode');
-      if (formInput) formInput.value = episode;
-      const picker = document.getElementById('stationEpisodePicker');
-      if (picker) picker.value = episode;
-    }
-
-    function applyShareEpisode(episode) {
-      state.currentShareEpisode = episode;
-      ensureEpisodeTasks(state.aiShareTasks, episode, shareTaskTemplate, shareTaskAliases);
-      persist();
-      renderShareKanban();
-      const formInput = document.getElementById('shareEpisode');
-      if (formInput) formInput.value = episode;
-      const picker = document.getElementById('shareEpisodePicker');
-      if (picker) picker.value = episode;
+    // 浏览期次只改变当前视图。修改主题或勾选任务时才把当前期次一起保存。
+    function boardFor(kind) {
+      const share = kind === 'share';
+      const key = share ? 'currentShareEpisode' : 'currentStationEpisode';
+      return {
+        key, episode: boardSelection[kind] ?? state[key],
+        records: share ? state.aiShares : state.aiStations,
+        titles: share ? state.aiShareTitles : state.aiStationTitles,
+        tasks: share ? state.aiShareTasks : state.aiStationTasks,
+        template: share ? shareTaskTemplate : stationTaskTemplate,
+        aliases: share ? shareTaskAliases : stationTaskAliases
+      };
     }
 
     window.toggleEpisodeEdit = function (type, force) {
-      const isShare = type === 'share';
-      const headerId = isShare ? 'shareKanbanHeader' : 'stationKanbanHeader';
-      const pickerId = isShare ? 'shareEpisodePicker' : 'stationEpisodePicker';
-      const titleId = isShare ? 'shareTitlePicker' : 'stationTitlePicker';
-      const header = document.getElementById(headerId);
-      if (!header) return;
-      const next = typeof force === 'boolean' ? force : !header.classList.contains('editing');
+      const header = document.getElementById(type + 'KanbanHeader');
+      const next = force ?? !header.classList.contains('editing');
       header.classList.toggle('editing', next);
       if (next) {
-        const episode = isShare ? state.currentShareEpisode : state.currentStationEpisode;
-        const episodeInput = document.getElementById(pickerId);
-        if (episodeInput) episodeInput.value = episode ?? '';
-        const titleInput = document.getElementById(titleId);
-        const title = isShare
-          ? getEpisodeTitle(state.aiShares, episode, '', state.aiShareTitles)
-          : getEpisodeTitle(state.aiStations, episode, '', state.aiStationTitles);
-        if (titleInput) titleInput.value = title;
-        if (episodeInput) {
-          episodeInput.focus();
-          episodeInput.select();
-        } else if (titleInput) {
-          titleInput.focus();
-          titleInput.select();
-        }
+        const {episode, records, titles} = boardFor(type);
+        const episodeInput = document.getElementById(type + 'EpisodePicker');
+        const titleInput = document.getElementById(type + 'TitlePicker');
+        episodeInput.value = episode ?? '';
+        titleInput.value = getEpisodeTitle(records, episode, '', titles);
+        episodeInput.focus();
+        episodeInput.select();
       }
     };
 
-    window.confirmStationEpisode = function () {
-      const picker = document.getElementById('stationEpisodePicker');
-      if (!picker) return;
-      const episode = parseEpisodeValue(picker.value);
-      if (episode === null) {
-        showToast('请输入有效期数', 'error');
-        return;
+    function confirmEpisode(kind) {
+      const episode = parseEpisodeValue(document.getElementById(kind + 'EpisodePicker').value);
+      if (episode === null) return showToast('请输入有效期数', 'error');
+      const board = boardFor(kind);
+      const title = document.getElementById(kind + 'TitlePicker').value.trim();
+      const changed = title !== getEpisodeTitle(board.records, episode, '', board.titles);
+      boardSelection[kind] = episode;
+      toggleEpisodeEdit(kind, false);
+      if (changed) {
+        updateEpisodeTitle(board.records, board.titles, episode, title);
+        state[board.key] = episode;
+        persist();
+        showToast('本期主题已保存', 'success');
+      } else {
+        renderProductionBoard(kind);
       }
-      const titleInput = document.getElementById('stationTitlePicker');
-      const previousEpisode = state.currentStationEpisode;
-      // 标题框预填的是当前期的标题。期数改成了别的期，就只切换、不带标题过去。
-      if (episode === previousEpisode) updateEpisodeTitle(state.aiStations, state.aiStationTitles, episode, titleInput ? titleInput.value : '');
-      applyStationEpisode(episode);
-      const sameEpisode = previousEpisode === episode;
-      showToast(`已切换到第 ${episode} 期`, sameEpisode ? 'info' : 'success');
-      window.toggleEpisodeEdit('station', false);
-    };
+    }
 
-    window.confirmShareEpisode = function () {
-      const picker = document.getElementById('shareEpisodePicker');
-      if (!picker) return;
-      const episode = parseEpisodeValue(picker.value);
-      if (episode === null) {
-        showToast('请输入有效期数', 'error');
-        return;
+    for (const kind of ['station', 'share']) {
+      document.getElementById(kind + 'EpisodePicker').addEventListener('input', e => {
+        const {records, titles} = boardFor(kind);
+        const episode = parseEpisodeValue(e.target.value);
+        document.getElementById(kind + 'TitlePicker').value = getEpisodeTitle(records, episode, '', titles);
+      });
+      for (const field of ['EpisodePicker','TitlePicker']) {
+        document.getElementById(kind + field).addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            confirmEpisode(kind);
+          }
+        });
       }
-      const titleInput = document.getElementById('shareTitlePicker');
-      const previousEpisode = state.currentShareEpisode;
-      // 标题框预填的是当前期的标题。期数改成了别的期，就只切换、不带标题过去。
-      if (episode === previousEpisode) updateEpisodeTitle(state.aiShares, state.aiShareTitles, episode, titleInput ? titleInput.value : '');
-      applyShareEpisode(episode);
-      const sameEpisode = previousEpisode === episode;
-      showToast(`已切换到第 ${episode} 期`, sameEpisode ? 'info' : 'success');
-      window.toggleEpisodeEdit('share', false);
-    };
-
-    const stationEpisodePicker = document.getElementById('stationEpisodePicker');
-    if (stationEpisodePicker) {
-      stationEpisodePicker.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          window.confirmStationEpisode();
-        }
-      });
-    }
-
-    const stationTitlePicker = document.getElementById('stationTitlePicker');
-    if (stationTitlePicker) {
-      stationTitlePicker.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          window.confirmStationEpisode();
-        }
-      });
-    }
-
-    const shareEpisodePicker = document.getElementById('shareEpisodePicker');
-    if (shareEpisodePicker) {
-      shareEpisodePicker.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          window.confirmShareEpisode();
-        }
-      });
-    }
-
-    const shareTitlePicker = document.getElementById('shareTitlePicker');
-    if (shareTitlePicker) {
-      shareTitlePicker.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          window.confirmShareEpisode();
-        }
-      });
-    }
-
-    function refreshAICharts(panel) {
-      requestAnimationFrame(() => {
-        if (panel === 'station') {
-          renderStationChart();
-        } else if (panel === 'share') {
-          renderShareChart();
-        }
-      });
     }
 
     function getChartPalette() {
@@ -9842,98 +9267,22 @@ tr:hover td.empty-cell {
       stationChartRange.start = Math.min(maxStart, Math.max(0, stationChartRange.start));
     }
 
-    function applyStationChartZoom(step) {
-      if (!step) return;
-      const before = stationChartRange.count;
-      stationChartRange.count += step;
+    function moveStationChart(start, count) {
+      const old={...stationChartRange};
+      stationChartRange={start:Math.round(start), count:Math.round(count)};
       normalizeStationChartRange();
-      if (stationChartRange.count !== before) renderStationChart();
-    }
-
-    function applyStationChartPan(step) {
-      if (!step) return;
-      const before = stationChartRange.start;
-      stationChartRange.start += step;
-      normalizeStationChartRange();
-      if (stationChartRange.start !== before) renderStationChart();
-    }
-
-    // 渲染广播站表格
-    function renderStations() {
-      const tbody = document.getElementById('stationTable');
-      tbody.innerHTML = '';
-      if (state.aiStations.length === 0) {
-        tbody.innerHTML = '<tr><td class="empty-cell" colspan="9">暂无广播站记录</td></tr>';
-        return;
-      }
-      state.aiStations.sort((a, b) => b.episode - a.episode).forEach(item => {
-        const rate = ((item.views / item.total) * 100).toFixed(1);
-        const rateClass = rate >= 90 ? 'rate-good' : rate >= 80 ? 'rate-mid' : 'rate-low';
-        const cat = categoryMap[item.category] || categoryMap.mixed;
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td><strong>第 ${item.episode} 期</strong></td>
-          <td>${item.date}</td>
-          <td>${item.title}</td>
-          <td><span class="tag ${cat.class}">${cat.label}</span></td>
-          <td>${item.views}</td>
-          <td>${item.total}</td>
-          <td class="${rateClass}">${rate}%</td>
-          <td>${item.note || '-'}</td>
-          <td>
-            <div class="actions-row">
-              <button class="btn btn-edit" onclick="editStation('${item.id}')">编辑</button>
-              <button class="btn btn-delete" onclick="deleteStation('${item.id}')">删除</button>
-            </div>
-          </td>
-        `;
-        row.addEventListener('click', (e) => {
-          if (!e.target.closest('button')) highlightStationChart(item.episode);
-        });
-        tbody.appendChild(row);
+      if (old.start===stationChartRange.start && old.count===stationChartRange.count) return;
+      if (!chartFrame) chartFrame=requestAnimationFrame(()=>{
+        chartFrame=0;
+        if (document.getElementById('stationChart').clientWidth) renderStationChart(true);
       });
     }
 
-    // 渲染分享月表格
-    function renderShares() {
-      const tbody = document.getElementById('shareTable');
-      tbody.innerHTML = '';
-      if (state.aiShares.length === 0) {
-        tbody.innerHTML = '<tr><td class="empty-cell" colspan="9">暂无分享月记录</td></tr>';
-        return;
-      }
-      state.aiShares.sort((a, b) => b.episode - a.episode).forEach(item => {
-        const rate = ((item.attendees / item.total) * 100).toFixed(1);
-        const rateClass = rate >= 20 ? 'rate-good' : rate >= 15 ? 'rate-mid' : 'rate-low';
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td><strong>第 ${item.episode} 期</strong></td>
-          <td>${item.date}</td>
-          <td>${item.title}</td>
-          <td>${item.attendees}</td>
-          <td>${item.total}</td>
-          <td class="${rateClass}">${rate}%</td>
-          <td>${item.duration} 分钟</td>
-          <td>${item.note || '-'}</td>
-          <td>
-            <div class="actions-row">
-              <button class="btn btn-edit" onclick="editShare('${item.id}')">编辑</button>
-              <button class="btn btn-delete" onclick="deleteShare('${item.id}')">删除</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(row);
-      });
-    }
-
-    // 渲染广播站图表
-    function renderStationChart() {
+    function renderStationChart(gesture=false) {
       const ctx = document.getElementById('stationChart');
       if (!ctx) return;
 
       normalizeStationChartRange();
-      applyChartDefaults();
-      const palette = getChartPalette();
       const sorted = [...state.aiStations].sort((a, b) => a.episode - b.episode);
       const total = sorted.length;
       const start = Math.max(0, total - stationChartRange.count - stationChartRange.start);
@@ -9946,6 +9295,18 @@ tr:hover td.empty-cell {
       const known = rates.filter(v => v !== null);
       const floor = known.length ? Math.max(0, Math.floor((Math.min(...known) - 10) / 10) * 10) : 0;
 
+      const hint=document.getElementById('stationRange');
+      hint.hidden=total<=6;
+      hint.textContent=total ? labels[0]+' 至 '+labels.at(-1)+' · 共 '+total+' 期' : '';
+      if (gesture && stationChart) {
+        stationChart.data.labels=labels;
+        stationChart.data.datasets[0].data=rates;
+        stationChart.options.scales.y.min=floor;
+        stationChart.update('none');
+        return;
+      }
+      applyChartDefaults();
+      const palette=getChartPalette();
       if (stationChart) stationChart.destroy();
       stationChart = new Chart(ctx, {
         type: 'line',
@@ -10033,90 +9394,49 @@ tr:hover td.empty-cell {
       if (stationChartGesturesBound) return;
       const canvas = document.getElementById('stationChart');
       if (!canvas) return;
-      const target = canvas.closest('.chart-container') || canvas;
-
-      const wheelPanStep = 60;
-      const wheelZoomStep = 40;
-      const touchPanStep = 24;
-      const touchZoomStep = 18;
-
-      target.addEventListener('wheel', (e) => {
-        if (e.ctrlKey) {
-          e.preventDefault();
-          stationChartGesture.zoomDelta += e.deltaY;
-          const steps = Math.trunc(stationChartGesture.zoomDelta / wheelZoomStep);
-          if (steps !== 0) {
-            applyStationChartZoom(steps);
-            stationChartGesture.zoomDelta -= steps * wheelZoomStep;
-          }
-          return;
-        }
-
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-          e.preventDefault();
-          stationChartGesture.wheelDelta += e.deltaX;
-          const steps = Math.trunc(stationChartGesture.wheelDelta / wheelPanStep);
-          if (steps !== 0) {
-            applyStationChartPan(-steps);
-            stationChartGesture.wheelDelta -= steps * wheelPanStep;
-          }
-        }
-      }, { passive: false });
-
-      target.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 2) return;
-        const [t1, t2] = e.touches;
-        stationChartGesture.touchDistance = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-        stationChartGesture.touchCenterX = (t1.clientX + t2.clientX) / 2;
-      }, { passive: false });
-
-      target.addEventListener('touchmove', (e) => {
-        if (e.touches.length !== 2) return;
-        e.preventDefault();
-        const [t1, t2] = e.touches;
-        const distance = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-        const centerX = (t1.clientX + t2.clientX) / 2;
-
-        if (stationChartGesture.touchDistance !== null) {
-          const deltaDistance = distance - stationChartGesture.touchDistance;
-          if (Math.abs(deltaDistance) >= touchZoomStep) {
-            const steps = Math.round(Math.abs(deltaDistance) / touchZoomStep);
-            applyStationChartZoom(deltaDistance < 0 ? steps : -steps);
-          }
-        }
-
-        if (stationChartGesture.touchCenterX !== null) {
-          const deltaX = centerX - stationChartGesture.touchCenterX;
-          if (Math.abs(deltaX) >= touchPanStep) {
-            const steps = Math.round(Math.abs(deltaX) / touchPanStep);
-            applyStationChartPan(deltaX > 0 ? -steps : steps);
-          }
-        }
-
-        stationChartGesture.touchDistance = distance;
-        stationChartGesture.touchCenterX = centerX;
-      }, { passive: false });
-
-      const resetTouch = () => {
-        stationChartGesture.touchDistance = null;
-        stationChartGesture.touchCenterX = null;
-      };
-
-      target.addEventListener('touchend', resetTouch);
-      target.addEventListener('touchcancel', resetTouch);
-      stationChartGesturesBound = true;
-    }
-
-    // 图表缩放
-
-    // 高亮图表某期
-    function highlightStationChart(episode) {
-      const sorted = [...state.aiStations].sort((a, b) => a.episode - b.episode);
-      const idx = sorted.findIndex(d => d.episode === episode);
-      if (idx >= 0 && stationChart) {
-        stationChart.setActiveElements([{ datasetIndex: 0, index: idx }]);
-        stationChart.update();
+      const hint=document.getElementById('stationGestureHint');
+      if (matchMedia('(pointer:fine)').matches) hint.textContent='横拖或按左右键查看，按 + / − 缩放';
+      const pointers=new Map();
+      let origin;
+      function geometry() {
+        const [a,b=a]=pointers.values();
+        return {x:(a.x+b.x)/2, distance:Math.hypot(a.x-b.x,a.y-b.y)};
       }
+      function anchor(){
+        origin=pointers.size ? {...geometry(), ...stationChartRange, width:stationChart.chartArea.width || canvas.clientWidth} : null;
+      }
+      canvas.addEventListener('pointerdown', e=>{
+        if(e.button!==0)return;
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        anchor();
+      });
+      canvas.addEventListener('pointermove',e=>{
+        if(!pointers.has(e.pointerId))return;
+        pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        const {x,distance}=geometry();
+        const count=origin.distance ? Math.min(state.aiStations.length,Math.max(6,origin.count*origin.distance/Math.max(1,distance))) : origin.count;
+        const start=origin.start+(x-origin.x)*(count-1)/origin.width+(origin.count-count)/2;
+        moveStationChart(start,count);
+      });
+      canvas.addEventListener('lostpointercapture',e=>{pointers.delete(e.pointerId);anchor();});
+      canvas.addEventListener('keydown',e=>{
+        const {start,count}=stationChartRange;
+        const delta={ArrowLeft:[1,0],ArrowRight:[-1,0],'+':[0,-1],'=':[0,-1],'-':[0,1]}[e.key];
+        if(!delta || e.metaKey || e.ctrlKey || e.altKey)return;
+        e.preventDefault();
+        moveStationChart(start+delta[0],count+delta[1]);
+      });
+      let pan=0,zoom=0;
+      canvas.addEventListener('wheel', e=>{
+        if(!e.ctrlKey && Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+        e.preventDefault();
+        if(e.ctrlKey) zoom+=e.deltaY/40;
+        else pan-=e.deltaX/60;
+        moveStationChart(stationChartRange.start+Math.trunc(pan),stationChartRange.count+Math.trunc(zoom));
+        pan%=1;zoom%=1;
+      },{passive:false});
+      stationChartGesturesBound=true;
     }
 
     // 渲染热力图
@@ -10141,14 +9461,14 @@ tr:hover td.empty-cell {
       };
     }
 
-    function renderProjectCard(task, toggleHandler, index) {
+    function renderProjectCard(task) {
       const chips = [
         task.tool ? `<span class="task-chip">${task.tool}</span>` : '',
         task.output ? `<span class="task-chip ghost">${task.output}</span>` : ''
       ].filter(Boolean).join('');
 
       return `
-        <div class="project-card ${task.done ? 'done' : ''}" style="--card-index:${index}" onclick="${toggleHandler}('${task.id}')">
+        <div class="project-card ${task.done ? 'done' : ''}" role="button" tabindex="0" aria-pressed="${task.done}" data-task="${escapeHtml(task.id)}">
           <div class="card-top">
             <span class="card-status"></span>
             <div class="project-card-title">${task.name}</div>
@@ -10163,7 +9483,7 @@ tr:hover td.empty-cell {
       `;
     }
 
-    function renderProjectBoard({ boardEl, summaryEl, tasks, stageDefs, templateMap, aliasMap, toggleHandler, emptyMessage }) {
+    function renderProjectBoard({ boardEl, summaryEl, tasks, stageDefs, templateMap, aliasMap, emptyMessage }) {
       if (!boardEl) return;
       if (summaryEl) summaryEl.innerHTML = '';
 
@@ -10185,32 +9505,31 @@ tr:hover td.empty-cell {
       if (summaryEl) {
         summaryEl.innerHTML = `
           <div class="kanban-summary-card">
-            <div class="summary-label">交付进度</div>
+            <div class="summary-label">已完成</div>
             <div class="summary-value">${doneCount}/${total}</div>
             <div class="summary-bar" style="--progress:${progress}%"><span></span></div>
           </div>
           <div class="summary-metrics">
             <div class="summary-metric">
               <div class="summary-label">当前阶段</div>
-              <div class="summary-title">${currentStage ? currentStage.title : '-'}</div>
+              <div class="summary-title">${pending ? currentStage?.title : '已完成'}</div>
             </div>
             <div class="summary-metric">
-              <div class="summary-label">待办</div>
+              <div class="summary-label">待完成</div>
               <div class="summary-title">${pending}</div>
             </div>
           </div>
         `;
       }
 
-      boardEl.innerHTML = stageDefs.map((stage, stageIndex) => {
+      boardEl.innerHTML = stageDefs.map(stage => {
         const stageTasks = enrichedTasks.filter(task => task.stage === stage.id);
         const stageDone = stageTasks.filter(task => task.done).length;
         const stageTotal = stageTasks.length;
         const laneCards = stageTasks.length
-          ? stageTasks.map((task, idx) => renderProjectCard(task, toggleHandler, stageIndex * 10 + idx)).join('')
+          ? stageTasks.map(renderProjectCard).join('')
           : '<div class="lane-empty">暂无事项</div>';
         const stageLabel = stageTotal ? `${stageDone}/${stageTotal}` : '0';
-        const wip = stage.wip ? `<span class="lane-wip">WIP ${stage.wip}</span>` : '';
 
         return `
           <div class="project-lane" style="--lane-accent:${stage.accent || 'var(--primary)'}">
@@ -10220,7 +9539,6 @@ tr:hover td.empty-cell {
                 <span class="lane-count">${stageLabel}</span>
               </div>
               <div class="lane-desc">${stage.desc || ''}</div>
-              ${wip}
             </div>
             <div class="lane-body">${laneCards}</div>
           </div>
@@ -10228,211 +9546,120 @@ tr:hover td.empty-cell {
       }).join('');
     }
 
-    function renderStationKanban() {
-      const episodeEl = document.getElementById('stationKanbanEpisode');
-      const boardEl = document.getElementById('stationKanbanBoard');
-      const summaryEl = document.getElementById('stationKanbanSummary');
-      const headerEl = document.getElementById('stationKanbanHeader');
-      const picker = document.getElementById('stationEpisodePicker');
-      const hasEpisode = state.currentStationEpisode !== null && state.currentStationEpisode !== undefined;
+    function renderProductionBoard(kind) {
+      const {episode, records, titles, tasks, template, aliases} = boardFor(kind);
+      const label = document.getElementById(kind + 'KanbanEpisode');
+      const header = document.getElementById(kind + 'KanbanHeader');
+      const selected = episode != null;
+      const title = getEpisodeTitle(records, episode, '', titles);
+      document.getElementById(kind + 'EpisodePicker').value = episode ?? '';
+      document.getElementById(kind + 'TitlePicker').value = title;
+      header.classList.toggle('editing', !selected);
+      label.classList.toggle('active', selected);
+      label.title = title;
+      label.innerHTML = selected
+        ? `<span class="episode-badge">第 ${episode} 期</span><span class="episode-title-text">${escapeHtml(title || '未设置主题')}</span>`
+        : '未选择期次';
 
-      if (picker) picker.value = hasEpisode ? state.currentStationEpisode : '';
-
-      if (!hasEpisode) {
-        if (episodeEl) {
-          episodeEl.textContent = '未选择期次';
-          episodeEl.classList.remove('active');
-        }
-        if (headerEl) headerEl.classList.add('editing');
+      const steps = selected ? LDDomain.taskPreview(tasks, episode, template, aliases, kind) : [];
+      const emptyMessage = '输入期数，查看该期的制作步骤';
+      if (kind === 'station') {
         renderProjectBoard({
-          boardEl,
-          summaryEl,
-          tasks: [],
-          stageDefs: stationStageDefs,
-          templateMap: stationTaskTemplateMap,
-          aliasMap: stationTaskAliases,
-          toggleHandler: 'toggleStationTask',
-          emptyMessage: '点击「新建期次」开始'
+          boardEl: document.getElementById('stationKanbanBoard'),
+          summaryEl: document.getElementById('stationKanbanSummary'),
+          tasks: steps, stageDefs: stationStageDefs, templateMap: stationTaskTemplateMap,
+          aliasMap: aliases, emptyMessage
         });
         return;
       }
 
-      if (episodeEl) {
-        const title = getEpisodeTitle(state.aiStations, state.currentStationEpisode, '未设置主题', state.aiStationTitles);
-        episodeEl.innerHTML = `<span class="episode-badge">第 ${state.currentStationEpisode} 期</span><span class="episode-title-text">${escapeHtml(title)}</span>`;
-        episodeEl.title = title;
-        episodeEl.classList.add('active');
-      }
-
-      const tasks=LDDomain.taskPreview(state.aiStationTasks,state.currentStationEpisode,stationTaskTemplate,stationTaskAliases,'station');
-      renderProjectBoard({
-        boardEl,
-        summaryEl,
-        tasks,
-        stageDefs: stationStageDefs,
-        templateMap: stationTaskTemplateMap,
-        aliasMap: stationTaskAliases,
-        toggleHandler: 'toggleStationTask',
-        emptyMessage: '暂无任务'
-      });
-    }
-
-    function renderShareKanban() {
-      const episodeEl = document.getElementById('shareKanbanEpisode');
-      const boardEl = document.getElementById('shareTimelineBoard'); // 注意 ID 变了
-      const headerEl = document.getElementById('shareKanbanHeader');
-      const picker = document.getElementById('shareEpisodePicker');
-      const hasEpisode = state.currentShareEpisode !== null && state.currentShareEpisode !== undefined;
-
-      if (picker) picker.value = hasEpisode ? state.currentShareEpisode : '';
-
-      if (!hasEpisode) {
-        if (episodeEl) {
-          episodeEl.textContent = '未选择期次';
-          episodeEl.classList.remove('active');
-        }
-        if (headerEl) headerEl.classList.add('editing');
-        // 显示空状态引导
-        if (boardEl) {
-          boardEl.innerHTML = `
-                <div style="padding: 3rem; text-align: center; color: var(--text-muted); width: 100%; display:flex; flex-direction:column; align-items:center; gap:1rem;">
-                    <div style="width:60px; height:60px; border-radius:50%; background:var(--surface-card); display:flex; align-items:center; justify-content:center; border:2px dashed var(--border-medium);">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-                    </div>
-                    <div>点击右上角「+ 新建期次」<br>启动 AI 分享月任务流</div>
-                </div>
-            `;
-        }
+      const boardEl = document.getElementById('shareTimelineBoard');
+      if (!selected) {
+        boardEl.innerHTML = `<p class="empty-copy">${emptyMessage}</p>`;
         return;
       }
+      // 预览按模板顺序返回，每步只需读取已保存的勾选状态。
+      const active = steps.findIndex(step => !step.done);
+      const progress = active < 0 ? 100 : active * 100 / Math.max(1, steps.length - 1);
+      let html = `<div class="timeline-track">
+          <div class="timeline-line-bg"></div>
+          <div class="timeline-line-active" style="width: ${progress}%; left: 3rem;"></div>`;
+      html += steps.map((step, index) => {
+        const task = template[index];
+        const isDone = step.done;
+        const statusClass = isDone ? 'done' : index === active ? 'active' : '';
+        let iconSvg = '';
+        switch (task.stage) {
+          case 'theme': iconSvg = '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'; break; // Star
+          case 'dev': iconSvg = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>'; break; // File
+          case 'material': iconSvg = '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'; break; // Image
+          case 'notify1': iconSvg = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'; break; // Bell
+          case 'notify2': iconSvg = '<path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/>'; break; // Bell 2
+          case 'group': iconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'; break; // Users
+          case 'execute': iconSvg = '<polygon points="5 3 19 12 5 21 5 3"/>'; break; // Play
+          case 'archive': iconSvg = '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'; break; // Folder
+          default: iconSvg = '<circle cx="12" cy="12" r="10"/>';
+        }
 
-      if (episodeEl) {
-        const title = getEpisodeTitle(state.aiShares, state.currentShareEpisode, '未设置主题', state.aiShareTitles);
-        episodeEl.innerHTML = `<span class="episode-badge">第 ${state.currentShareEpisode} 期</span><span class="episode-title-text">${escapeHtml(title)}</span>`;
-        episodeEl.title = title;
-        episodeEl.classList.add('active');
-      }
-
-      const tasks=LDDomain.taskPreview(state.aiShareTasks,state.currentShareEpisode,shareTaskTemplate,shareTaskAliases,'share');
-
-      // 按照 stageDefs 顺序排序
-      const sortedTasks = shareStageDefs.map(def => {
-        return tasks.find(t => t.stage === def.id) || {
-          id: 'temp_' + def.id,
-          stage: def.id,
-          name: def.title, // Fallback
-          done: false
-        };
-      });
-
-      // 计算进度
-      const totalSteps = shareStageDefs.length;
-      let completedSteps = 0;
-      let activeIndex = -1; // 找到第一个未完成的设为 Active
-
-      sortedTasks.forEach((t, index) => {
-        if (t.done) completedSteps++;
-        if (!t.done && activeIndex === -1) activeIndex = index;
-      });
-      // 如果全部完成，最后一个保持 Active 或者是全绿
-      if (completedSteps === totalSteps) activeIndex = totalSteps;
-
-      // 渲染 Timeline
-      if (boardEl) {
-        const progressPercent = totalSteps > 1 ? (completedSteps / (totalSteps - 1)) * 100 : 0;
-
-        let html = `<div class="timeline-track">
-            <!-- 连线 -->
-            <div class="timeline-line-bg"></div>
-            <div class="timeline-line-active" style="width: ${Math.max(0, Math.min(100, (activeIndex / (totalSteps - 1)) * 100))}%; left: 3rem;"></div>
-          `;
-
-        html += sortedTasks.map((task, index) => {
-          const def = shareStageDefs.find(d => d.id === task.stage);
-          const isDone = task.done;
-          const isActive = (index === activeIndex) || (isDone && index === totalSteps - 1 && activeIndex === totalSteps);
-
-          // 状态类名
-          let statusClass = '';
-          if (isDone) statusClass = 'done';
-          else if (isActive) statusClass = 'active';
-
-          // 图标选择 (根据阶段ID匹配一些默认图标，或者通用图标)
-          let iconSvg = '';
-          switch (task.stage) {
-            case 'theme': iconSvg = '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'; break; // Star
-            case 'dev': iconSvg = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>'; break; // File
-            case 'material': iconSvg = '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'; break; // Image
-            case 'notify1': iconSvg = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'; break; // Bell
-            case 'notify2': iconSvg = '<path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/>'; break; // Bell 2
-            case 'group': iconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'; break; // Users
-            case 'execute': iconSvg = '<polygon points="5 3 19 12 5 21 5 3"/>'; break; // Play
-            case 'archive': iconSvg = '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'; break; // Folder
-            default: iconSvg = '<circle cx="12" cy="12" r="10"/>';
-          }
-
-          // 查找模板详情以显示
-          const template = shareTaskTemplate.find(t => t.stage === task.stage);
-
-          const ownerText = template ? template.owner : '';
-          const detailText = template ? template.detail : '';
-
-          return `
-                <div class="timeline-step ${statusClass}" onclick="toggleShareTask('${task.id}')" title="点击切换状态: ${task.name}">
-                  <div class="step-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        ${isDone ? '<polyline points="20 6 9 17 4 12"/>' : iconSvg}
-                    </svg>
-                  </div>
-                  <div class="step-card">
-                    <div class="step-title">${task.name}</div>
-                    <div class="step-desc">${detailText}<br><span style="opacity:0.7; font-size:0.65rem;">${ownerText}</span></div>
-                  </div>
+        return `
+              <div class="timeline-step ${statusClass}" role="button" tabindex="0" aria-pressed="${isDone}" data-task="${escapeHtml(step.id)}" title="点击切换状态: ${task.name}">
+                <div class="step-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      ${isDone ? '<polyline points="20 6 9 17 4 12"/>' : iconSvg}
+                  </svg>
                 </div>
-              `;
-        }).join('');
+                <div class="step-card">
+                  <div class="step-title">${task.name}</div>
+                  <div class="step-desc">${task.detail}</div>
+                </div>
+              </div>
+            `;
+      }).join('');
 
-        html += `</div>`; // end track
-        boardEl.innerHTML = html;
-      }
+      boardEl.innerHTML = html + '</div>';
     }
 
-    // 新建期次
-    window.newStationEpisode = function () {
-      const regularStations = state.aiStations.filter(s => !s.special);
-      const maxEpisode = regularStations.length > 0 ? Math.max(...regularStations.map(s => s.episode)) : 0;
-      const newEpisode = maxEpisode + 1;
-      applyStationEpisode(newEpisode);
-      window.toggleEpisodeEdit('station', false);
-    };
-
-    window.newShareEpisode = function () {
-      const maxEpisode = state.aiShares.length > 0 ? Math.max(...state.aiShares.map(s => s.episode)) : 0;
-      const newEpisode = maxEpisode + 1;
-      applyShareEpisode(newEpisode);
-      window.toggleEpisodeEdit('share', false);
-    };
-
-    // 切换任务状态
-    window.toggleStationTask = function (id) {
-      let task = state.aiStationTasks.find(t => t.id === id);
-      if(!task){task=LDDomain.taskPreview(state.aiStationTasks,state.currentStationEpisode,stationTaskTemplate,stationTaskAliases,'station').find(t=>t.id===id);if(task)state.aiStationTasks.push(task);}
-      if (task) {
-        task.done = !task.done;
-        persist();
-        renderStationKanban();
+    function toggleBoardTask(kind, button) {
+      const id=button.dataset.task;
+      const board=button.closest('#stationKanbanBoard,#shareTimelineBoard');
+      const restoreFocus=document.activeElement===button;
+      const bar=document.querySelector('#stationKanbanSummary .summary-bar span');
+      const line=board.querySelector('.timeline-line-active');
+      const start=(kind==='station'?bar:line)?.getBoundingClientRect().width || 0;
+      const {key, episode, tasks, template, aliases} = boardFor(kind);
+      const task = LDDomain.taskPreview(tasks, episode, template, aliases, kind).find(t => t.id === id);
+      if (!task) return;
+      if (!tasks.includes(task)) {
+        task.id = uid();
+        tasks.push(task);
       }
-    };
-
-    window.toggleShareTask = function (id) {
-      let task = state.aiShareTasks.find(t => t.id === id);
-      if(!task){task=LDDomain.taskPreview(state.aiShareTasks,state.currentShareEpisode,shareTaskTemplate,shareTaskAliases,'share').find(t=>t.id===id);if(task)state.aiShareTasks.push(task);}
-      if (task) {
-        task.done = !task.done;
-        persist();
-        renderShareKanban();
+      task.done = !task.done;
+      state[key] = episode;
+      persist();
+      const changed=[...board.querySelectorAll('[data-task]')].find(n=>n.dataset.task===task.id);
+      if (!changed) return;
+      if (restoreFocus) changed.focus({preventScroll:true});
+      const icon=changed.querySelector('.card-status,.step-icon');
+      LDMotion.play(icon,[{scale:'.82',opacity:.5},{scale:'1',opacity:1}]);
+      const progress=document.querySelector(kind==='station'?'#stationKanbanSummary .summary-bar span':'#shareTimelineBoard .timeline-line-active');
+      if (progress) {
+        const end=progress.getBoundingClientRect().width;
+        if (end && end!==start) LDMotion.play(progress,[{scale:start/end+' 1'},{scale:'1 1'}]);
       }
-    };
+    }
+    for (const kind of ['station','share']) {
+      const board=document.getElementById(kind==='station'?'stationKanbanBoard':'shareTimelineBoard');
+      board.addEventListener('click',e=>{
+        const task=e.target.closest('[data-task]');
+        if(task)toggleBoardTask(kind,task);
+      });
+      board.addEventListener('keydown',e=>{
+        if(e.target.matches('[data-task]') && (e.key==='Enter'||e.key===' ')){
+          e.preventDefault();
+          if(!e.repeat)e.target.click();
+        }
+      });
+    }
 
     // 实时反算「查看人数」提示
     function updateStationViewsHint() {
@@ -10484,78 +9711,22 @@ tr:hover td.empty-cell {
       document.getElementById('shareId').value = '';
     }
 
-    window.resetStationForm = resetStationForm;
-    window.resetShareForm = resetShareForm;
-
-    window.editStation = function (id) {
-      const item = state.aiStations.find(s => s.id === id);
-      if (!item) return;
-      document.getElementById('stationId').value = item.id;
-      document.getElementById('stationEpisode').value = item.episode;
-      document.getElementById('stationDate').value = item.date;
-      document.getElementById('stationTitle').value = item.title;
-      // 反算未查看人数 = 公司总人数 − 已查看人数（兜底负数 / 缺字段情况）
-      const hasViewData = typeof item.total === 'number' && typeof item.views === 'number';
-      const unviewedVal = hasViewData ? Math.max(0, item.total - item.views) : '';
-      document.getElementById('stationUnviewed').value = unviewedVal;
-      document.getElementById('stationTotal').value = item.total;
-      document.getElementById('stationCategory').value = item.category;
-      document.getElementById('stationNote').value = item.note || '';
-      // 触发 hint 反算预览
-      updateStationViewsHint();
-      // 自动滚动到表单位置
-      document.getElementById('stationForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      // 显示取消编辑按钮
-      document.getElementById('stationCancelBtn').style.display = 'inline-block';
-    };
-
     window.deleteStation = function (id) {
       showConfirm('确认删除这条广播站记录吗？此操作不可恢复。', () => {
         state.aiStations = state.aiStations.filter(s => s.id !== id);
         persist();
-        renderAIKnowledge(); renderAll();
         showToast('记录已删除', 'success');
       });
     };
 
-    window.cancelStationEdit = function () {
-      resetStationForm();
-      document.getElementById('stationCancelBtn').style.display = 'none';
-    };
-
-    window.editShare = function (id) {
-      const item = state.aiShares.find(s => s.id === id);
-      if (!item) return;
-      document.getElementById('shareId').value = item.id;
-      document.getElementById('shareEpisode').value = item.episode;
-      document.getElementById('shareDate').value = item.date;
-      document.getElementById('shareTitle').value = item.title;
-      document.getElementById('shareAttendees').value = item.attendees;
-      document.getElementById('shareTotal').value = item.total;
-      document.getElementById('shareDuration').value = item.duration;
-      document.getElementById('shareNote').value = item.note || '';
-    };
-
     window.deleteShare = function (id) {
       const item = state.aiShares.find(s => s.id === id);
-      showConfirm('确认删除这条分享月记录吗？\n(关联的培训记录也将一并删除)', () => {
-        // 1. Delete share
+      if (!item) return;
+      const linked = LDDomain.linkedSession(state.sessions, item);
+      showConfirm(linked ? '确认删除这条分享月记录和关联的培训记录吗？' : '确认删除这条分享月记录吗？', () => {
         state.aiShares = state.aiShares.filter(s => s.id !== id);
-
-        // 2. Delete linked session if exists
-        if (item) {
-          const targetProjectName = `AI分享月(第${item.episode}期)`;
-          // 优先匹配 linkedSessionId，其次匹配特征
-          if (item.linkedSessionId) {
-            state.sessions = state.sessions.filter(s => s.id !== item.linkedSessionId && s.sourceId !== item.id);
-          } else {
-            // 兼容旧数据：尝试通过 项目名称+日期 匹配
-            state.sessions = state.sessions.filter(s => !(s.source === 'ai_share' && s.project === targetProjectName && s.date === item.date));
-          }
-        }
-
+        if (linked) state.sessions = state.sessions.filter(s => s.id !== linked.id);
         persist();
-        renderAIKnowledge(); renderAll();
         showToast('记录已删除', 'success');
       });
     };
@@ -10568,7 +9739,7 @@ tr:hover td.empty-cell {
         if (state.aiStations.some(item=>item.id!==payload.id && item.episode===payload.episode)) throw new Error('该期数已存在，请编辑已有记录');
         const existing=state.aiStations.find(item=>item.id===payload.id);
         if(existing)Object.assign(existing,payload);else state.aiStations.push(payload);
-        persist();resetStationForm();renderAIKnowledge();renderAll();showToast('广播站记录已保存','success');
+        persist();finishEntry(e.currentTarget, payload.id);showToast('广播站记录已保存','success');
       }catch(error){showToast(error.message,'error');}
     });
 
@@ -10581,30 +9752,19 @@ tr:hover td.empty-cell {
     document.getElementById('shareForm').addEventListener('submit', e => {
       e.preventDefault();
       const payload={id:shareId.value || uid(),episode:Number(shareEpisode.value),date:shareDate.value,title:shareTitle.value.trim(),attendees:LDDomain.number(shareAttendees.value),total:LDDomain.number(shareTotal.value),duration:LDDomain.number(shareDuration.value),note:shareNote.value,materialUrl:document.getElementById('shareMaterialUrl')?.value.trim() || ''};
-      if(state.aiShares.some(item=>item.id!==payload.id && item.episode===payload.episode)){showToast('该期数已存在，请编辑已有记录','error');return;}
-      if(payload.attendees!==null && payload.total!==null && payload.attendees>payload.total){showToast('参加人数不能大于总人数','error');return;}
+      if(state.aiShares.some(item=>item.id!==payload.id && item.episode===payload.episode)){
+        shareEpisode.closest('details').open=true;
+        shareEpisode.focus();
+        showToast('该制作期号已存在，请编辑已有记录或更换期号','error');
+        return;
+      }
+      if(payload.attendees!==null && payload.total!==null && payload.attendees>payload.total){shareTotal.closest('details').open=true;shareTotal.focus();showToast('参加人数不能大于总人数','error');return;}
       if(payload.materialUrl && !/^https?:\/\//i.test(payload.materialUrl)){showToast('资料地址请使用 http 或 https 链接','error');return;}
       LDDomain.upsertShare(state,payload,uid);
-      persist();resetShareForm();renderAIKnowledge();renderAll();showToast('分享月已保存，关联培训记录已更新','success');
+      persist();
+      finishEntry(e.currentTarget, payload.id);
+      showToast(payload.linkedSessionId ? '分享和关联的培训记录已保存' : '分享已保存，补齐人数和时长后可关联培训记录', 'success');
     });
-
-    // 渲染所有AI知识库内容
-    function renderAIKnowledge() {
-      renderStations();
-      renderShares();
-      renderStationChart();
-      renderShareChart();
-      renderStationKanban();
-      renderShareKanban();
-    }
-
-    // 初始化AI知识库
-    setTimeout(() => {
-      const aiPage = document.getElementById('page-aiknowledge');
-      if (aiPage && aiPage.classList.contains('active')) {
-        renderAIKnowledge();
-      }
-    }, 100);
 
     /* =========================================
        PM 案例库 (Case Library) - 交互逻辑
@@ -10614,18 +9774,12 @@ tr:hover td.empty-cell {
     const CASE_LIBRARY_URL = 'https://coriaxu.github.io/surfin-case-library/';
 
     // Tab 切换函数
-    function switchCaseTab(tabName) {
-      // 切换 Tab 按钮状态
-      document.querySelectorAll('.case-tab').forEach(tab => {
-        tab.classList.remove('active');
-      });
-      event.target.classList.add('active');
-
-      // 切换 Panel 显示
-      document.querySelectorAll('.case-tab-panel').forEach(panel => {
-        panel.classList.remove('active');
-      });
-      document.getElementById(`case-panel-${tabName}`).classList.add('active');
+    function switchCaseTab(button, tabName) {
+      if (button.classList.contains('active')) return;
+      const target = document.getElementById('case-panel-'+tabName);
+      document.querySelectorAll('.case-tab').forEach(t => t.classList.toggle('active', t===button));
+      document.querySelectorAll('.case-tab-panel').forEach(p => p.classList.toggle('active', p===target));
+      LDMotion.enter(target, tabName==='manager'?1:-1);
     }
 
     // 打开案例库外链
@@ -10659,6 +9813,7 @@ tr:hover td.empty-cell {
       if (detail) {
         document.getElementById('assess-home').classList.add('hidden');
         detail.classList.add('active');
+        LDMotion.enter(detail,1);
         window.scrollTo(0, 0);
       }
     }
@@ -10666,6 +9821,7 @@ tr:hover td.empty-cell {
     // 年份详情 → 返回年度总览
     function goAssessHome() {
       document.getElementById('assess-home').classList.remove('hidden');
+      LDMotion.enter(document.getElementById('assess-home'),-1);
       document.getElementById('assess-detail-2025').classList.remove('active');
       document.getElementById('assess-detail-2024').classList.remove('active');
       window.scrollTo(0, 0);
@@ -10679,28 +9835,16 @@ tr:hover td.empty-cell {
       { name: '文案撰写', stage: 'draft' },
       { name: 'PPT制作', stage: 'ppt' },
       { name: '视频制作', stage: 'video' },
-      { name: '文案撰写', stage: 'copy' },
+      { name: '宣发文案', stage: 'copy' },
       { name: '钉钉群发布', stage: 'publish' },
       { name: '数据归档', stage: 'data' }
     ];
 
     let financeChart = null;
 
-    // Determine which stage an item is currently in (first undone stage)
     function getFinanceStage(item) {
-      if (!item.workflow) item.workflow = {};
-      for (const step of financeTaskTemplate) {
-        if (!item.workflow[step.stage]) return step.stage;
-      }
-      return 'data'; // All done = last column
-    }
-
-    // Main render function
-    function renderFinanceWiki() {
-      if (!state.financeWiki) state.financeWiki = [];
-      renderFinanceKanban();
-      renderFinanceHeatmap(); // Also refresh the timeline
-      renderFinanceStatsTable(); // 修复：保存后刷新统计表格
+      if (LDDomain.financeStatus(item).key !== 'draft') return 'data';
+      return financeTaskTemplate.find(step => step.stage === 'publish' || !item.workflow?.[step.stage]).stage;
     }
 
     // --- Drag & Drop Handlers ---
@@ -10751,7 +9895,6 @@ tr:hover td.empty-cell {
       financeTaskTemplate.forEach(t=>{if(t.stage===targetStage)pastTarget=true;item.workflow[t.stage]=!pastTarget;});
       item.published=targetStage==='data';item.workflow.publish=item.published;
       persist();
-      renderFinanceKanban();
     };
 
     // Render Kanban Board
@@ -10784,12 +9927,13 @@ tr:hover td.empty-cell {
     }
 
     // View Switch
-    window.switchFinanceView = function (view) {
+    window.switchFinanceView = function (view, animate=true) {
       const kanbanView = document.getElementById('finKanbanView');
       const statsView = document.getElementById('finStatsView');
       const kanbanTab = document.getElementById('finView-kanban');
       const statsTab = document.getElementById('finView-stats');
 
+      const changed = (view==='kanban') !== kanbanTab.classList.contains('active');
       if (view === 'kanban') {
         if (kanbanView) kanbanView.style.display = 'block';
         if (statsView) statsView.style.display = 'none';
@@ -10800,66 +9944,13 @@ tr:hover td.empty-cell {
         if (statsView) statsView.style.display = 'block';
         if (kanbanTab) kanbanTab.classList.remove('active');
         if (statsTab) statsTab.classList.add('active');
-        renderFinanceCharts();
-        renderFinanceHeatmap();
       }
-    };
-
-    // Open Modal
-    window.openFinanceModal = function (id, tempItem = null) {
-      const item = tempItem || state.financeWiki.find(i => i.id === id);
-      if (!item) return;
-
-      state.currentFinanceEpisode = item.id;
-
-      document.getElementById('finId').value = item.id;
-      document.getElementById('finModalTitle').textContent = id ? '编辑期次' : '新建期次';
-      document.getElementById('finEpisode').value = item.episode;
-      document.getElementById('finTitle').value = item.title;
-      document.getElementById('finDate').value = item.date || '';
-      document.getElementById('finUnread').value = item.unread !== null ? item.unread : '';
-      document.getElementById('finRead').value = item.read !== null ? item.read : '';
-      document.getElementById('finViewRate').value = item.viewRate !== null ? item.viewRate : '';
-      document.getElementById('finDownloads').value = item.downloads !== null ? item.downloads : '';
-      document.getElementById('finDownloadRate').value = item.downloadRate !== null ? item.downloadRate : '';
-      document.getElementById('finTotal').value = item.total ?? '';
-      document.getElementById('finNote').value = item.note || '';
-
-      // Render workflow chips
-      const chipsContainer = document.getElementById('finWorkflowChips');
-      if (chipsContainer) {
-        if (!item.workflow) item.workflow = {};
-        chipsContainer.innerHTML = financeTaskTemplate.map(step => {
-          const done = !!item.workflow[step.stage];
-          return `<span class="fin-chip ${done ? 'done' : ''}" onclick="toggleFinanceStep('${item.id}', '${step.stage}')">${done ? '✓ ' : ''}${step.name}</span>`;
-        }).join('');
-      }
-
-      const modal = document.getElementById('financeModal');
-      modal.style.display = 'flex';
-      // Small delay to allow display:flex to apply before adding class for transition
-      requestAnimationFrame(() => {
-        modal.classList.add('active');
-      });
+      renderCurrentPage();
+      if (animate && changed) LDMotion.enter(view==='kanban'?kanbanView:statsView, view==='kanban'?-1:1);
     };
 
     window.closeFinanceModal = function () {
-      const modal = document.getElementById('financeModal');
-      modal.classList.remove('active');
-      setTimeout(() => {
-        modal.style.display = 'none';
-      }, 200);
-    };
-
-    // Toggle step from modal
-    window.toggleFinanceStep = function (id, stage) {
-      const item = state.financeWiki.find(i => i.id === id);
-      if (!item) return;
-      if (!item.workflow) item.workflow = {};
-      item.workflow[stage] = !item.workflow[stage];
-      persist();
-      openFinanceModal(id); // refresh modal
-      renderFinanceKanban();
+      document.getElementById('financeModal').classList.remove('active');
     };
 
     // Delete current episode
@@ -10868,46 +9959,11 @@ tr:hover td.empty-cell {
       if (!id) return;
       showConfirm('确定删除该期次吗？删除后无法恢复。', () => {
         state.financeWiki = state.financeWiki.filter(i => i.id !== id);
-        if (state.currentFinanceEpisode === id) state.currentFinanceEpisode = null;
         persist();
         closeFinanceModal();
-        renderFinanceKanban();
         showToast('期次已删除', 'success');
       });
     };
-
-    // New Episode with Manual Input
-    function newFinanceEpisode() {
-      if (!state.financeWiki) state.financeWiki = [];
-      let maxEp = 0;
-      if (state.financeWiki.length > 0) {
-        maxEp = Math.max(...state.financeWiki.map(i => i.episode || 0));
-      }
-      const nextEp = maxEp + 1;
-
-      // Create a temporary blank item
-      const newItem = {
-        id: uid(),
-        episode: nextEp,
-        title: `稳定币超入门 第${nextEp}期`,
-        date: new Date().toISOString().split('T')[0],
-        unread: null,
-        read: null,
-        viewRate: null,
-        downloads: null,
-        downloadRate: null,
-        note: '',
-        total: 260,
-        workflow: {},
-        project: 'Stablecoin 101'
-      };
-
-      // We don't push to state yet, we'll do it on save if it's a new ID
-      // Wait, the financeForm submit handler currently only updates EXISTING.
-      // I need to update the submit handler too.
-
-      openFinanceModal(null, newItem);
-    }
 
     // Helper for table delete
     window.deleteEpisodeFromTable = function (id) {
@@ -10916,42 +9972,8 @@ tr:hover td.empty-cell {
       window.deleteCurrentFinanceEpisode();
     };
 
-    /* --- Finance Stats Table --- */
-    function renderFinanceStatsTable() {
-      const tbody = document.getElementById('financeStatsTable');
-      if (!tbody) return;
-      if (!state.financeWiki) state.financeWiki = [];
-
-      const data = [...state.financeWiki].sort((a, b) => a.episode - b.episode);
-
-      tbody.innerHTML = data.map(item => `
-        <tr>
-          <td>第 ${item.episode} 课</td>
-          <td>${escapeHtml(item.title || '')}</td>
-          <td style="text-align: center;">${(item.unread !== null && item.unread !== undefined) ? item.unread : '-'}</td>
-          <td style="text-align: center;">${(item.read !== null && item.read !== undefined) ? item.read : '-'}</td>
-          <td style="text-align: center;">${(item.viewRate !== null && item.viewRate !== undefined) ? item.viewRate + '%' : '-'}</td>
-          <td style="text-align: center;">${(item.downloads !== null && item.downloads !== undefined) ? item.downloads : '-'}</td>
-          <td style="text-align: center;">${(item.downloadRate !== null && item.downloadRate !== undefined) ? item.downloadRate + '%' : '-'}</td>
-          <td style="text-align: center;">
-            <div style="display: flex; gap: 8px; justify-content: center;">
-              <button class="btn btn-ghost btn-sm" onclick="openFinanceModal('${item.id}')" title="编辑">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              </button>
-              <button class="btn btn-ghost btn-sm" onclick="deleteEpisodeFromTable('${item.id}')" title="删除" style="color: var(--accent-danger);">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-    }
-
     /* --- Finance Charts --- */
     function renderFinanceCharts() {
-      // Also render the stats table
-      renderFinanceStatsTable();
-
       const ctx = document.getElementById('financeTrendChart');
       if (!ctx) return;
       if (!state.financeWiki) state.financeWiki = [];
@@ -11011,138 +10033,6 @@ tr:hover td.empty-cell {
         }
       });
     }
-
-    function renderFinanceHeatmap() {
-      // Replaced by Timeline View
-      const container = document.getElementById('financeTimeline');
-      if (!container) return;
-      if (!state.financeWiki) state.financeWiki = [];
-
-      // Calculate stats
-      const totalEpisodes = 12; // Fixed goal
-      const publishedItems = state.financeWiki.filter(i => i.viewRate !== null && i.viewRate !== undefined);
-      const published = publishedItems.length;
-      const progressPercent = Math.min((published / totalEpisodes) * 100, 100);
-
-      const views = publishedItems.map(i => i.viewRate);
-      const avgViewRate = views.length ? (views.reduce((a, b) => a + b, 0) / views.length).toFixed(1) : '-';
-
-      const downloads = state.financeWiki.filter(i => i.downloads).map(i => i.downloads);
-      const totalDownloads = downloads.reduce((a, b) => a + b, 0);
-
-      // Estimated schedule: biweekly starting from 2025-10-01
-      const startDate = new Date('2025-10-01');
-      function getEstimatedDate(ep) {
-        const d = new Date(startDate);
-        d.setDate(d.getDate() + (ep - 1) * 14); // biweekly
-        return d.toISOString().split('T')[0];
-      }
-
-      // Identify nodes (1 to 12)
-      let nodesHtml = '';
-      for (let i = 1; i <= totalEpisodes; i++) {
-        const item = state.financeWiki.find(x => x.episode === i);
-        const hasViewRate = item && (item.viewRate !== null && item.viewRate !== undefined);
-
-        let tooltip = '';
-        let labelText = '';
-
-        if (item) {
-          // Item exists - use actual data
-          if (hasViewRate) {
-            tooltip = `第 ${i} 期: ${item.title} (查看率: ${item.viewRate}%)`;
-          } else {
-            tooltip = `第 ${i} 期: ${item.title || '待填写主题'}`;
-          }
-          // Display actual date if set, otherwise show "待定"
-          labelText = item.date ? item.date.slice(5) : '待定';
-        } else {
-          // Item doesn't exist - show estimated date
-          const estDate = getEstimatedDate(i);
-          tooltip = `第 ${i} 期: 预计 ${estDate}`;
-          labelText = '预计 ' + estDate.slice(5);
-        }
-
-        nodesHtml += `
-          <div class="timeline-node ${hasViewRate ? 'done' : ''}" title="${escapeHtml(tooltip)}" onclick="${item ? `openFinanceModal('${item.id}')` : ''}">
-            <div class="node-dot">${i}</div>
-            <div class="node-label">${labelText}</div>
-          </div>
-        `;
-      }
-
-      container.innerHTML = `
-        <div class="timeline-container">
-          <div class="timeline-summary">
-            <div class="summary-item">
-              <div class="summary-val">${published} / ${totalEpisodes}</div>
-              <div class="summary-lbl">发布进度</div>
-            </div>
-            <div class="summary-item">
-              <div class="summary-val">${avgViewRate}%</div>
-              <div class="summary-lbl">平均查看率</div>
-            </div>
-            <div class="summary-item">
-              <div class="summary-val">${totalDownloads}</div>
-              <div class="summary-lbl">总下载量</div>
-            </div>
-          </div>
-
-          <div class="timeline-progress-wrapper" title="总体进度 ${progressPercent.toFixed(0)}%">
-            <div class="timeline-progress-bar" style="width: ${progressPercent}%"></div>
-          </div>
-
-          <div class="timeline-nodes">
-            ${nodesHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    // Form Submit (Save from Modal)
-    document.getElementById('financeForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = document.getElementById('finId').value;
-      if (!id) return;
-
-      let fItem = state.financeWiki.find(i => i.id === id);
-      const isNew = !fItem;
-
-      if (isNew) {
-        fItem = { id: id, workflow: {} };
-        state.financeWiki.push(fItem);
-      }
-
-      const newEp = Number(document.getElementById('finEpisode').value);
-      if (newEp) fItem.episode = newEp;
-
-      fItem.title = document.getElementById('finTitle').value;
-      fItem.date = document.getElementById('finDate').value;
-
-      // New fields
-      const unread = document.getElementById('finUnread').value;
-      const read = document.getElementById('finRead').value;
-      const viewRate = document.getElementById('finViewRate').value;
-      const downloads = document.getElementById('finDownloads').value;
-      const downloadRate = document.getElementById('finDownloadRate').value;
-
-      fItem.unread = unread === '' ? null : Number(unread);
-      fItem.read = read === '' ? null : Number(read);
-      fItem.viewRate = viewRate === '' ? null : Number(viewRate);
-      fItem.downloads = downloads === '' ? null : Number(downloads);
-      fItem.downloadRate = downloadRate === '' ? null : Number(downloadRate);
-
-      fItem.total = LDDomain.number(document.getElementById('finTotal').value);
-      fItem.published = document.getElementById('finPublished')?.checked ?? Boolean(fItem.workflow?.publish);
-      fItem.workflow ||= {}; fItem.workflow.publish = fItem.published;
-      if (!fItem.published) fItem.workflow.data = false;
-      fItem.note = document.getElementById('finNote').value;
-
-      persist();
-      closeFinanceModal();
-      renderFinanceWiki();
-      showToast(isNew ? '新建成功' : '保存成功', 'success');
-    });
 
     // Auto-calculate rates: 查看率 = 已读人数 / 公司总人数, 下载率 = 下载人数 / 公司总人数
     function calculateFinanceRates() {
@@ -11249,6 +10139,7 @@ tr:hover td.empty-cell {
         if (!password) {
           authError.textContent = '请输入密码';
           authError.classList.add('show');
+          window.LDMotion?.fade(authError);
           return;
         }
 
@@ -11262,14 +10153,11 @@ tr:hover td.empty-cell {
           // 添加成功动画
           authOverlay.classList.add('hidden');
 
-          // 显示欢迎提示
-          setTimeout(() => {
-            showToast('欢迎回来！', 'success');
-          }, 300);
         } else {
           // 密码错误
           authError.textContent = '密码错误，请重新输入';
           authError.classList.add('show');
+          window.LDMotion?.fade(authError);
           authPassword.value = '';
           authPassword.focus();
         }
@@ -11289,15 +10177,15 @@ tr:hover td.empty-cell {
     })();
 
   </script>
-  <script src="assets/workbench.js?v=20261029-del-1110"></script>
-  <script src="assets/report-export.js?v=20261029-brief"></script>
-  <script src="assets/training-view.js?v=20261029-tv2"></script>
-  <script src="assets/workflow.js?v=20261030-ai-20261106-cafe-1114"></script>
-  <script src="assets/insight-ui.js?v=20261030-insight"></script>
-  <script src="assets/mingzhang.js?v=20261022-mz2-1110b"></script>
-  <script src="assets/hero.js?v=20261022-mz8-1110b"></script>
-  <script src="assets/monthpicker.js?v=20261022-mz3"></script>
-  <script src="assets/motion.js?v=20261022-mz3"></script>
+  <script src="assets/motion.js?v=1212-motion"></script>
+  <script src="assets/workbench.js?v=1212-motion"></script>
+  <script src="assets/report-export.js?v=20261029-brief-1121-1212"></script>
+  <script src="assets/training-view.js?v=20261029-tv2-motion"></script>
+  <script src="assets/hero.js?v=1212-motion"></script>
+  <script src="assets/workflow.js?v=20261030-ai-1212-motion"></script>
+  <script src="assets/insight-ui.js?v=1212-motion"></script>
+  <script src="assets/mingzhang.js?v=1212-motion"></script>
+  <script src="assets/monthpicker.js?v=1212-motion"></script>
 </body>
 
 </html>

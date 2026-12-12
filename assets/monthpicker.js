@@ -20,7 +20,7 @@
     wrap.append(btn);
     const text = btn.firstChild;
     const placeholder = () => input.placeholder || (input.dataset.filter ? '全部月份' : '选择月份');
-    const sync = () => { const v = proto.get.call(input); text.textContent = fmt(v) || placeholder(); btn.classList.toggle('is-empty', !v); btn.disabled = input.disabled; };
+    const sync = () => { const v = proto.get.call(input); text.textContent = fmt(v) || placeholder(); btn.classList.toggle('is-empty', !v); btn.disabled = input.disabled; btn.setAttribute('aria-label',label+'，'+text.textContent); };
     // 代码里直接赋值 input.value 时同步显示
     Object.defineProperty(input, 'value', { configurable: true, get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); sync(); } });
     input.addEventListener('input', sync); input.addEventListener('change', sync);
@@ -33,14 +33,15 @@
   function close(restore = true) {
     if (!open) return;
     const { panel, btn } = open; open = null;
-    panel.remove(); btn.setAttribute('aria-expanded', 'false');
-    if (restore) btn.focus();
+    LDMotion.dismiss(panel);
+    btn.setAttribute('aria-expanded', 'false');
+    if (restore) btn.focus({preventScroll:true});
   }
 
   function toggle(input, btn) {
     if (open?.input === input) return close();
     close(false);
-    const v = proto.get.call(input) || new Date().toISOString().slice(0, 7);
+    const v = proto.get.call(input) || LDReport.today().slice(0, 7);
     let year = Number(v.slice(0, 4));
     const panel = document.createElement('div');
     panel.className = 'mz-month-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '选择月份');
@@ -55,9 +56,13 @@
     render();
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.step) { year += Number(b.dataset.step); render(); panel.querySelector('[data-step="' + b.dataset.step + '"]').focus(); return; }
+      if (b.dataset.step) { year += Number(b.dataset.step); render(); LDMotion.enter(panel.querySelector('.mz-month-head strong'),Number(b.dataset.step),1); panel.querySelector('[data-step="' + b.dataset.step + '"]').focus(); return; }
       let next = b.dataset.m;
-      if (b.hasAttribute('data-now')) { const n = new Date(); next = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; if (input.max && next > input.max) next = input.max; }
+      if (b.hasAttribute('data-now')) {
+        next = LDReport.today().slice(0,7);
+        if (input.max && next>input.max) next=input.max;
+        if (input.min && next<input.min) next=input.min;
+      }
       if (b.hasAttribute('data-clear')) next = '';
       if (next === undefined) return;
       proto.set.call(input, next);
@@ -67,20 +72,30 @@
       close();
     });
     panel.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       const cells = [...panel.querySelectorAll('[data-m]:not(:disabled)')], i = cells.indexOf(document.activeElement);
       const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key];
       if (d && i >= 0) { e.preventDefault(); cells[Math.max(0, Math.min(cells.length - 1, i + d))]?.focus(); }
     });
-    document.body.append(panel);
-    const r = btn.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight;
-    panel.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
-    panel.style.top = (r.bottom + 6 + h > innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : r.bottom + 6) + 'px';
+    // 原生抽屉以外的元素不可交互。月份面板跟随输入框进入同一层。
+    const host=btn.closest('dialog') || document.body;
+    host.append(panel);
+    if (panel.showPopover) { panel.popover='manual'; panel.showPopover(); }
+    const r=btn.getBoundingClientRect(), w=panel.offsetWidth, h=panel.offsetHeight;
+    const above=r.bottom+6+h>innerHeight && r.top>innerHeight-r.bottom;
+    const left=Math.max(8,Math.min(r.left,innerWidth-w-8));
+    const top=Math.max(8,Math.min(above?r.top-6-h:r.bottom+6,innerHeight-h-8));
+    panel.style.left=left+'px';
+    panel.style.top=top+'px';
+    panel.style.transformOrigin=Math.min(w-12,r.left+r.width/2-left)+'px '+(above?'bottom':'top');
+    LDMotion.play(panel,[{opacity:0,scale:'.966'},{opacity:1,scale:'1'}]);
     btn.setAttribute('aria-expanded', 'true');
     open = { input, btn, panel };
-    (panel.querySelector('[aria-pressed="true"]') || panel.querySelector('[data-m]:not(:disabled)'))?.focus();
+    (panel.querySelector('[aria-pressed="true"]') || panel.querySelector('[data-m]:not(:disabled)') || panel.querySelector('[data-step]'))?.focus({preventScroll:true});
   }
 
+  document.addEventListener('close',e=>{if(open && e.target.contains(open.btn))close(false);},true);
+  document.addEventListener('focusin',e=>{if(open && !open.panel.contains(e.target) && !open.btn.contains(e.target))close(false);});
   document.addEventListener('pointerdown', e => { if (open && !open.panel.contains(e.target) && !open.btn.contains(e.target)) close(false); });
   addEventListener('resize', () => close(false)); addEventListener('scroll', e => { if (open && !open.panel.contains(e.target)) close(false); }, true);
   const scan = root => root.querySelectorAll?.('input[type="month"]').forEach(enhance);

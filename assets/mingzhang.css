@@ -24,7 +24,7 @@ table td, .assess-stat-block .num, .ledger-num { font-family:var(--font-num); fo
 
 /* ---------- 记一笔 ---------- */
 .quick-add-trigger { display:flex; align-items:center; gap:8px; width:calc(100% - 24px); height:40px; margin:4px 12px 12px; padding:0 14px; border:0; border-radius:var(--radius-sm);
-  background:var(--mz-brand); color:var(--mz-on-brand); font:500 14.5px var(--font-sans); cursor:pointer; transition:background-color .15s; }
+  background:var(--mz-brand); color:var(--mz-on-brand); font:500 14.5px var(--font-sans); cursor:pointer; transition:background-color var(--t-fast); }
 .quick-add-trigger:hover { background:var(--mz-brand-hover); }
 .quick-add-trigger svg { width:17px; height:17px; stroke-width:2.2; }
 .quick-add-trigger kbd { margin-left:auto; font:500 11.5px var(--font-num); padding:1px 6px; border-radius:var(--radius-xs); background:color-mix(in srgb,var(--mz-on-brand) 16%,transparent); color:inherit; opacity:.85; }
@@ -205,8 +205,7 @@ body .btn-primary:hover { background:linear-gradient(180deg,var(--mz-brand),var(
   background:radial-gradient(60% 90% at 8% 0%,var(--mz-hero-1) 0%,transparent 62%),radial-gradient(50% 80% at 62% 0%,var(--mz-hero-2) 0%,transparent 60%),
     radial-gradient(45% 85% at 100% 10%,var(--mz-hero-3) 0%,transparent 62%),linear-gradient(180deg,var(--mz-hero-wash),var(--mz-surface));
   -webkit-mask:linear-gradient(180deg,#000 55%,transparent); mask:linear-gradient(180deg,#000 55%,transparent);
-  background-size:120% 120%; animation:mz-drift 24s var(--ease) infinite alternate; }
-@keyframes mz-drift { from { background-position:0% 0%; } to { background-position:100% 30%; } }
+  background-size:120% 120%; }
 #page-dashboard .period-heading h2 { font-size:26px; font-weight:600; letter-spacing:-.01em; color:var(--mz-ink); }
 #page-dashboard .period-switch { background:var(--mz-glass); box-shadow:inset 0 0 0 1px var(--mz-glass-line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
 #page-dashboard .period-switch button.active { color:var(--mz-accent-ink); box-shadow:0 1px 2px rgba(16,24,40,.08),0 2px 8px color-mix(in srgb,var(--mz-brand) 14%,transparent); }
@@ -250,10 +249,6 @@ body .auth-btn { height:44px; border:0; border-radius:10px; color:var(--mz-on-br
 body .auth-btn:hover { background:linear-gradient(180deg,var(--mz-brand),var(--mz-brand-hover)); }
 @media (max-width:480px) { .auth-container { padding:40px 24px 32px; } }
 
-@media (prefers-reduced-motion: reduce) {
-  #page-dashboard::before { animation:none; }
-  .quick-add-trigger, body .btn-primary, body .auth-btn, .primary-nav { transition:none; }
-}
 
 /* ---------- 明账 2.0 · 第三步：组件精修 ---------- */
 /* 按钮：统一高度、图标间距与按下反馈 */
@@ -265,9 +260,19 @@ body .btn-secondary:hover, body .btn-edit:hover, body .fin-btn:hover { border-co
 /* 卡片里的表格不再叠第二层阴影 */
 .card .table-wrap { box-shadow:none; border-color:var(--mz-line-faint); }
 /* 表格：项目、讲师、日期不折行；数字右对齐等宽 */
-#page-training td:nth-child(3), #page-training td:nth-child(4) { white-space:nowrap; }
-#page-training td:nth-child(2) { min-width:180px; }
-#page-training td:nth-child(8) { min-width:96px; }
+/* 培训表的列由表头决定，筛选和翻页时不随本页文字宽度左右跳动。 */
+#page-training .tv-tag { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+@media(min-width:641px) {
+  #page-training table.card-table { min-width:980px; table-layout:fixed; }
+  #page-training table.card-table :is(th,td) { padding-inline:10px; overflow-wrap:anywhere; }
+  #page-training th:first-child { width:148px; }
+  #page-training th:nth-child(3) { width:13%; }
+  #page-training th:nth-child(4), #page-training th:nth-child(7) { width:9%; }
+  #page-training th:nth-child(5), #page-training th:nth-child(6) { width:7%; }
+  #page-training th:nth-child(8) { width:10%; }
+  #page-training th:last-child { width:164px; }
+  #page-training table.card-table td.tv-c, #page-training table.card-table tfoot td { white-space:normal; }
+}
 table td { transition:background-color var(--dur-1) var(--ease); }
 /* 行操作：能悬停的设备上默认收起，悬停、键盘聚焦或菜单打开时出现；手机与触屏保持常显 */
 @media (hover:hover) and (min-width:641px) {
@@ -287,8 +292,7 @@ table td { transition:background-color var(--dur-1) var(--ease); }
 .mz-month-btn:disabled { background:var(--mz-sunken); color:var(--mz-ink-3); cursor:not-allowed; }
 #page-dashboard .mz-month-btn { height:40px; background:var(--mz-glass); border-color:var(--mz-glass-line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 1px 2px rgba(16,24,40,.05); }
 .mz-month-panel { position:fixed; z-index:1200; width:252px; padding:12px; background:var(--mz-raised); border:1px solid var(--mz-line); border-radius:14px; box-shadow:var(--shadow-pop);
-  animation:mz-pop var(--dur-2) var(--ease); transform-origin:top left; }
-@keyframes mz-pop { from { opacity:0; transform:translateY(-4px) scale(.98); } }
+  transform-origin:top left; }
 .mz-month-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 .mz-month-head strong { font:600 14px var(--font-num); color:var(--mz-ink); }
 .mz-month-head button { width:30px; height:30px; border:0; border-radius:8px; background:transparent; color:var(--mz-ink-2); font-size:18px; line-height:1; cursor:pointer; }
@@ -302,38 +306,14 @@ table td { transition:background-color var(--dur-1) var(--ease); }
 .mz-month-foot button { padding:0 12px; height:30px; color:var(--mz-accent-ink); }
 @media (max-width:640px) { .mz-month-btn { min-width:0; } }
 
-/* ---------- 明账 2.0 · 第五步：动效 ---------- */
-/* 页面切换：淡入并上移 6px */
-@keyframes mz-page-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-#mainContent > .page.active { animation:mz-page-in var(--dur-3) var(--ease) both; }
-/* 侧栏选中块与标签下划线由 motion.js 移动 */
-.primary-navigation.has-indicator, .module-tabs.has-indicator { position:relative; }
-.mz-nav-pill, .mz-tab-ink { position:absolute; left:0; top:0; z-index:0; pointer-events:none; opacity:0;
-  transition:transform var(--dur-3) var(--ease), width var(--dur-3) var(--ease), height var(--dur-3) var(--ease), opacity var(--dur-2); }
-.mz-nav-pill { border-radius:var(--radius-sm); background:var(--mz-accent-tint); }
-.mz-tab-ink { border-radius:2px; background:var(--mz-brand); }
-.mz-nav-pill.no-anim, .mz-tab-ink.no-anim { transition:none; }
-.primary-navigation.has-indicator .primary-nav { position:relative; z-index:1; }
-.primary-navigation.has-indicator .primary-nav.active { background:transparent; }
-.module-tabs.has-indicator .module-tab.active::after { display:none; }
-.module-tabs.has-indicator .module-tab { position:relative; z-index:1; }
 /* 可点的行与卡片：悬停轻微抬起 */
 .project-row, .result-list li, .case-card, .assess-year-card, .assess-manager-card { transition:background-color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
 .case-card:hover, .assess-year-card:hover, .assess-manager-card:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(16,24,40,.08); }
-/* 抽屉与弹层用统一缓动 */
-.record-drawer, .quick-add-menu, .tools-panel, .row-more-panel { transition-timing-function:var(--ease); }
-.quick-add-menu:not([hidden]), .tools-panel:not([hidden]), .row-more-panel:not([hidden]) { animation:mz-pop var(--dur-2) var(--ease); }
 /* 加载中：骨架占位代替文字横幅（横幅仍留给读屏） */
 html[data-data-load="loading"] .data-load-banner { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; padding:0; margin:0; }
 html[data-data-load="loading"] #page-dashboard .stat-value, html[data-data-load="loading"] #page-dashboard .stat-desc { color:transparent !important; border-radius:8px; width:min(160px,70%);
-  background:linear-gradient(90deg,var(--mz-sunken) 0%,var(--mz-line-faint) 50%,var(--mz-sunken) 100%); background-size:200% 100%; animation:mz-shimmer 1.2s linear infinite; }
-html[data-data-load="loading"] #page-dashboard .stat-desc { width:min(120px,50%); height:14px; margin-top:12px; }
+  background:var(--mz-sunken); }
 html[data-data-load="loading"] .mz-spark, html[data-data-load="loading"] .mz-spark-cap { visibility:hidden; }
-@keyframes mz-shimmer { to { background-position:-200% 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
-}
 
 /* ---------- 明账 2.0 · 第六步：老页面统一页头 ---------- */
 /* 金融百科、案例与手册、测评报告的页头与总览首屏同一套柔光，只是更淡 */
@@ -410,6 +390,9 @@ body .fin-header, body .case-hero, body .assess-hero { background:var(--mz-surfa
 .record-filters { align-items:flex-end; }
 .record-filters label { display:flex; flex-direction:column; gap:6px; }
 .record-filters .mz-month-btn { height:38px; }
+@media (max-width:640px) {
+  .record-filters .mz-month-btn { gap:5px; padding-inline:8px; font-size:13px; white-space:nowrap; }
+}
 .record-filters [data-reset] { height:38px; border:1px solid var(--mz-line-strong) !important; background:var(--mz-surface) !important; color:var(--mz-ink-2) !important; }
 .record-filters [data-reset]:hover { color:var(--mz-ink) !important; border-color:color-mix(in srgb,var(--mz-brand) 35%,var(--mz-line-strong)) !important; }
 
@@ -438,7 +421,7 @@ body .case-card .case-card-icon .flag-3d { width:30px !important; height:30px !i
 #page-assessment .assess-content { margin-top:8px; }
 body .assess-year-card.current .assess-year-num { color:var(--mz-ink); }
 /* 表格「更多」与表头右缘对齐 */
-#page-training td:last-child .actions-row, #page-budget td:last-child .actions-row, #page-aiknowledge td:last-child .actions-row { margin-right:-9px; }
+@media(min-width:641px) { :is(#page-training,#page-budget,#page-aiknowledge) td:last-child .actions-row { margin-right:-9px; } }
 /* 登录页：账本横线更清楚，加一道红色页边线；字标完整落在画面里 */
 .auth-overlay::before { background:
   linear-gradient(90deg,transparent calc(18% - 1px),color-mix(in srgb,var(--mz-review-mid) 55%,transparent) calc(18% - 1px) 18%,transparent 18%,transparent calc(18% + 3px),color-mix(in srgb,var(--mz-review-mid) 35%,transparent) calc(18% + 3px) calc(18% + 4px),transparent calc(18% + 4px)),
@@ -509,8 +492,8 @@ body .fin-subtitle { margin-top:0; }
 html:not(.has-budget) .budget-tabs { display:none; }
 html:not(.has-budget) #panel-budget-plan, html:not(.has-budget) #panel-budget-compare { display:none !important; }
 /* 顶栏的「月度 OKR」「PDF」只在有报告可导出的总览和汇报页出现 */
-body:not([data-page="dashboard"]):not([data-page="monthly"]):not([data-page="annual"]) .topbar-actions > [onclick*="openMonthlyReportModal"],
-body:not([data-page="dashboard"]):not([data-page="monthly"]):not([data-page="annual"]) .topbar-actions > [onclick*="exportPdf"] { display:none !important; }
+body:not([data-page="dashboard"]):not([data-page="monthly"]):not([data-page="annual"]) .topbar-actions [onclick*="openMonthlyReportModal"],
+body:not([data-page="dashboard"]):not([data-page="monthly"]):not([data-page="annual"]) .topbar-actions [onclick*="exportPdf"] { display:none !important; }
 
 /* ---------- 明账 2.1 · 整站审查修正（2026-11-14） ---------- */
 /* 字号下限 12px：令牌最小一级就是 12px，以下几处此前为 10.5–11.5px */

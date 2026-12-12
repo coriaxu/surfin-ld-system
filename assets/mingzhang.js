@@ -29,11 +29,14 @@
     returnFocus = from || document.activeElement;
     const phone = matchMedia('(max-width:640px)').matches;
     menu.classList.toggle('is-sheet', phone); sheetScrim.hidden = !phone;
-    menu.hidden = false; trigger.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    document.querySelector('.bottom-add').setAttribute('aria-expanded','true');
     if (!phone) {
-      const r = trigger.getBoundingClientRect();
+      const anchor = trigger.getBoundingClientRect();
+      const r = anchor.right > 0 ? anchor : document.querySelector('#sidebarOpen').getBoundingClientRect();
       menu.style.left = Math.max(8, r.left) + 'px';
-      menu.style.top = Math.min(r.bottom + 6, innerHeight - menu.offsetHeight - 8) + 'px';
+      menu.style.top = Math.max(8,Math.min(r.bottom+6,innerHeight-menu.offsetHeight-8))+'px';
       menu.style.width = Math.max(r.width, 248) + 'px';
     } else { menu.style.left = menu.style.top = menu.style.width = ''; }
     menu.querySelector('[data-quick]').focus();
@@ -41,14 +44,16 @@
   function closeQuick(restore = true) {
     if (menu.hidden) return;
     menu.hidden = true; sheetScrim.hidden = true; trigger.setAttribute('aria-expanded', 'false');
-    if (restore && returnFocus?.isConnected) returnFocus.focus();
+    document.querySelector('.bottom-add').setAttribute('aria-expanded','false');
+    if (restore && returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
   }
   trigger.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? openQuick(trigger) : closeQuick(); });
   sheetScrim.addEventListener('click', () => closeQuick());
   menu.addEventListener('click', e => {
     const b = e.target.closest('[data-quick]');
     if (!b) return;
-    closeQuick(false);
+    closeQuick();
+    document.getElementById('sidebarOpen').setAttribute('aria-expanded','false');
     document.querySelector('#sidebar')?.classList.remove('open');
     document.querySelector('.sidebar-scrim')?.classList.remove('visible');
     TYPES.find(t => t[0] === b.dataset.quick)?.[3]();
@@ -72,7 +77,7 @@
   const bar = document.createElement('nav');
   bar.className = 'bottom-bar'; bar.setAttribute('aria-label', '主导航（手机）');
   bar.innerHTML = groups.map(([g, label]) => {
-    if (!g) return `<button type="button" class="bottom-add" aria-label="记一笔">${plus}</button>`;
+    if (!g) return `<button type="button" class="bottom-add" aria-label="记一笔" aria-expanded="false" aria-haspopup="menu">${plus}</button>`;
     const svg = document.querySelector(`.primary-nav[data-group="${g}"] svg`)?.outerHTML || '';
     return `<button type="button" data-bottom="${g}">${svg}<span>${label}</span></button>`;
   }).join('');
@@ -80,7 +85,7 @@
   bar.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.classList.contains('bottom-add')) { openQuick(b); return; }
+    if (b.classList.contains('bottom-add')) { menu.hidden ? openQuick(b) : closeQuick(); return; }
     document.querySelector(`.primary-nav[data-group="${b.dataset.bottom}"]`)?.click();
   });
   const syncBar = () => {

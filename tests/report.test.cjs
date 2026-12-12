@@ -41,3 +41,40 @@ test('report details list newest first even when a later record was entered last
  const d=R.aggregate(state,p('month','2026-10'));assert.deepEqual(d.sessions.map(s=>s.id),['late','a','b','c']);assert.deepEqual(d.expenses.map(e=>e.id),['e2','e1']);
  assert.deepEqual(R.model(d).sections.find(s=>s.name==='培训明细').rows.map(r=>r[0]),['2026-10-13','2026-10-12','2026-10-12','2026-10-01']);
 });
+
+test('monthly comparisons use equal days until month-end, including across years', () => {
+  const cases = [
+    ['2026-11', '2026-11-11', '2026-10-11'],
+    ['2027-01', '2027-01-01', '2026-12-01'],
+    ['2024-03', '2024-03-30', '2024-02-29'],
+    ['2026-03', '2026-03-30', '2026-02-28'],
+    ['2024-02', '2024-02-29', '2024-01-31'],
+    ['2026-02', '2026-02-28', '2026-01-31'],
+    ['2026-09', '2026-11-11', '2026-08-31'],
+  ];
+  for (const [month, cutoff, expectedEnd] of cases) {
+    const previous = R.comparisonPeriod(R.period('month', month, cutoff));
+    assert.equal(previous.start, expectedEnd.slice(0,7) + '-01');
+    assert.equal(previous.end, expectedEnd);
+  }
+  assert.equal(R.comparisonPeriod(R.period('ytd', '2026-11', '2026-11-11')), null);
+});
+
+test('the monthly PDF uses the comparison snapshot and prints its actual range', () => {
+  const state = {sessions: ['2026-10-11','2026-10-12','2026-11-11'].map(date=>({date}))};
+  const current = R.period('month', '2026-11', '2026-11-11');
+  const previous = R.aggregate(state, R.comparisonPeriod(current));
+  const {brief} = R.model(R.aggregate(state, current), {previous});
+  assert.deepEqual([brief.kpis[0].value, brief.kpis[0].prev], [1,1]);
+  assert.equal(brief.prevLabel, '上月同期');
+  assert.equal(brief.prevRange, '2026-10-01 至 2026-10-11');
+});
+
+test('Excel 可以仅导出指定明细，同时保留整份 PDF 的摘要和同期比较',()=>{
+  const d=R.aggregate(data,p('month','2026-10'));
+  const previous=R.aggregate(data,R.comparisonPeriod(d.period));
+  const both=R.model(d,{previous,fullBrief:true,includeBudget:false,includeAI:false,includeFinance:false});
+  assert.deepEqual(both.sections.map(s=>s.name),['培训明细']);
+  assert.deepEqual(both.brief,R.model(d,{previous}).brief);
+  assert.ok(both.brief.kpis.some(k=>k.label==='实际支出'));
+});

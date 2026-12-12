@@ -202,7 +202,7 @@ SHARED = """:root {
   --fs-nano:12px; --fs-micro:12px; --fs-caption:12px; --fs-body-s:13px;
   --sidebar-w:232px; --topbar-h:64px;
   --radius-xs:4px; --radius-sm:8px; --radius:8px; --radius-lg:14px; --radius-xl:14px; --radius-sheet:18px;
-  --ease:cubic-bezier(.2,.8,.2,1); --dur-1:.12s; --dur-2:.2s; --dur-3:.32s;
+  --ease:cubic-bezier(.22,.78,.2,1); --dur-1:.11s; --dur-2:.18s; --dur-3:.26s;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px; --space-12:48px;
 }
 """

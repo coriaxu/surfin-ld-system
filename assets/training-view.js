@@ -24,8 +24,13 @@
     return { count: list.length, hours: Math.round(hours * 100) / 100, missing };
   }
   function groupByWeek(list) {
-    const map = new Map();
-    for (const s of list) { const k = weekStart(s.date); if (!map.has(k)) map.set(k, []); map.get(k).push(s); }
+    const map = new Map(), weeks = new Map();
+    for (const s of list) {
+      if (!weeks.has(s.date)) weeks.set(s.date,weekStart(s.date));
+      const k = weeks.get(s.date);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(s);
+    }
     return map;
   }
   // 项目配色只用于展示；标签文字仍显示原始项目名。

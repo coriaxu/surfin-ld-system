@@ -43,13 +43,13 @@
   const dot=d=>d.replace(/-/g,'.');
   const UNFILLED='未填项目';
 
-  function comparison(k){
+  function comparison(k,label){
     if(k.prev===undefined)return '';
     const isMoney=k.label==='实际支出',fmt=isMoney?money:num;
-    if(k.prev===null||k.value===null)return `上月 ${fmt(k.prev)}`;
+    if(k.prev===null||k.value===null)return `${esc(label)} ${fmt(k.prev)}`;
     const diff=Math.round((k.value-k.prev)*10)/10;
     const mark=diff===0?'持平':`${diff>0?'▲':'▼'} ${isMoney?money(Math.abs(diff)):num(Math.abs(diff))}`;
-    return `上月 ${fmt(k.prev)}<span style="color:${C.ink2};margin-left:8px">${mark}</span>`;
+    return `${esc(label)} ${fmt(k.prev)}<span style="color:${C.ink2};margin-left:8px">${mark}</span>`;
   }
   const head=(no,title,note='')=>`<div style="display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid ${C.line};margin-bottom:12px">
       <span style="font-size:10px;font-weight:600;color:${C.accent};letter-spacing:.06em;${TAB}">${no}</span>
@@ -69,7 +69,7 @@
         <div style="display:flex;align-items:flex-end;gap:12px">
           <span style="font-size:68px;font-weight:200;line-height:.82;letter-spacing:-.045em;color:${C.ink};${TAB}">${numeral}</span>
           <span style="display:flex;flex-direction:column;padding-bottom:3px"><span style="font-size:16px;font-weight:600;color:${C.ink};line-height:1.2">${unit}</span><span style="font-size:11px;color:${C.ink3};letter-spacing:.08em;${TAB}">${esc(p.year||'')}</span></span></div>
-        <div style="text-align:right;font-size:10px;color:${C.ink3};line-height:1.8;${TAB}"><span style="color:${C.accent};font-weight:600;letter-spacing:.2em">SURFIN · 学习发展${ytd?'年度':'月度'}简报</span><br>统计 ${esc(dot(p.start||''))} — ${esc(dot(String(p.end||'').slice(5)))} · 生成于 ${esc(dot(model.asOf||''))}</div></div>
+        <div style="text-align:right;font-size:10px;color:${C.ink3};line-height:1.8;${TAB}"><span style="color:${C.accent};font-weight:600;letter-spacing:.2em">SURFIN · 学习发展${ytd?'年度':'月度'}简报</span><br>统计 ${esc(dot(p.start||''))} — ${esc(dot(String(p.end||'').slice(5)))}${model.brief?.prevRange?' · 对比 '+esc(dot(model.brief.prevRange)):''} · 生成于 ${esc(dot(model.asOf||''))}</div></div>
       <div style="height:1.5px;background:${C.rule};margin-top:14px"></div></header>`;
   }
 
@@ -79,7 +79,7 @@
     const kpis=`<div style="display:flex;border-bottom:1px solid ${C.line}">${b.kpis.map((k,i)=>`<div style="flex:1;padding:12px 0 12px ${i?16:0}px;${i?`border-left:1px solid ${C.line};`:''}">
         <div style="font-size:11px;color:${C.ink3};letter-spacing:.04em">${esc(k.label)}</div>
         <div style="margin-top:6px;white-space:nowrap;line-height:1"><span style="font-size:34px;font-weight:500;letter-spacing:-.02em;color:${C.ink};${TAB}">${k.label==='实际支出'?esc(money(k.value)):esc(num(k.value))}</span>${k.label==='实际支出'?'':`<span style="font-size:11px;color:${C.ink3};margin-left:4px">${esc(k.unit)}</span>`}</div>
-        <div style="font-size:10.5px;color:${C.ink3};margin-top:8px;min-height:14px;white-space:nowrap;${TAB}">${comparison(k)}${k.pending?`<span style="color:${C.warnInk};margin-left:8px">${k.pending} 条待补</span>`:''}</div></div>`).join('')}</div>`;
+        <div style="font-size:10.5px;color:${C.ink3};margin-top:8px;min-height:14px;white-space:nowrap;${TAB}">${comparison(k,b.prevLabel)}${k.pending?`<span style="color:${C.warnInk};margin-left:8px">${k.pending} 条待补</span>`:''}</div></div>`).join('')}</div>`;
 
     const maxH=Math.max(1,...b.projects.map(p=>p.hours||0));
     const projects=b.projects.slice(0,cap.list).map(p=>{const bad=p.name===UNFILLED;return `<div style="margin-bottom:10px">
@@ -88,7 +88,8 @@
           <span style="white-space:nowrap;${TAB}"><span style="font-size:10px;color:${C.ink3}">${p.sessions} 场 · ${esc(num(p.people))} 人次 · ${esc(num(p.hours))} 人时</span><span style="display:inline-block;min-width:34px;text-align:right;font-size:12px;font-weight:600;color:${bad?C.warnInk:C.ink}">${p.share===null?'—':p.share+'%'}</span></span></div>
         <div style="height:4px;background:${C.barBg};border-radius:2px;margin-top:6px"><div style="height:4px;width:${Math.max(1.5,Math.round((p.hours||0)/maxH*1000)/10)}%;background:${bad?C.warn:C.bar};border-radius:2px"></div></div></div>`;}).join('')||`<div style="font-size:12px;color:${C.ink3}">暂无记录</div>`;
 
-    const cell=(v,align,extra='')=>`<td style="padding:5px 0;border-bottom:1px solid ${C.line};text-align:${align};${TAB};${extra}">${v}</td>`;
+    // 报告始终印在白纸上，单元格继承报告配色，隔离工作台的深色表格样式。
+    const cell=(v,align,extra='')=>`<td style="font:inherit;color:inherit;padding:5px 0;border-bottom:1px solid ${C.line};text-align:${align};${TAB};${extra}">${v}</td>`;
     const courses=b.courses.length?`<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;color:${C.ink2}">
         <colgroup><col><col style="width:38px"><col style="width:44px"><col style="width:48px"></colgroup>
         <thead><tr style="font-size:10px;color:${C.ink3}">${cell('课程 / 活动','left','padding-top:0')}${cell('场次','right','padding-top:0')}${cell('人次','right','padding-top:0')}${cell('人时','right','padding-top:0')}</tr></thead>

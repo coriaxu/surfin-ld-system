@@ -1,0 +1,188 @@
+/* 时长和曲线在 tokens.css。位置随手势直接更新，动画不改变命中范围和文档尺寸。 */
+:root { --feedback:var(--dur-1) var(--ease); --change:var(--dur-2) var(--ease); --travel:var(--dur-3) var(--ease); }
+:where(button,summary,[role="button"],a,input,select,textarea):focus-visible {
+  outline:2px solid var(--mz-accent-ink); outline-offset:3px;
+}
+:where(button,summary,[role="button"]) { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+:where(button,summary,[role="button"]):disabled { cursor:default; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.modal-close,.sidebar-toggle,.topbar-open-btn,.metric-why,.bottom-bar button,.quick-add-menu button,.appearance-option,
+      .mz-month-head button,.mz-month-foot button,.mz-month-grid button,.fin-chip,.project-card,.step-icon,.tv-cal-bar button,.link-btn) {
+    transition:scale var(--feedback),color var(--feedback),background-color var(--feedback),border-color var(--feedback);
+  }
+  :is(.modal-close,.sidebar-toggle,.topbar-open-btn,.metric-why,.bottom-bar button,.appearance-option,.mz-month-panel button,
+      .fin-chip,.tv-cal-bar button,.link-btn):active:not(:disabled),.timeline-step:active .step-icon { scale:.96; }
+  .quick-add-menu button:active,.project-card:active { scale:.988; }
+  :is(.quick-add-trigger,.bottom-add) svg,.mz-month-btn svg { transition:rotate var(--change),color var(--feedback); }
+  :is(.quick-add-trigger,.bottom-add)[aria-expanded=true] svg { rotate:45deg; }
+  .mz-month-btn[aria-expanded=true] svg { color:var(--mz-accent-ink); }
+  .bottom-bar button[data-bottom] svg { transition:translate var(--change),color var(--feedback); }
+  .bottom-bar button[aria-current=page] svg { translate:0 -1px; }
+  .workflow-fold>summary::before,.annual-summary>summary::before,.optional-fields>summary::before { transition:transform var(--change); }
+}
+
+/* 选中项随焦点移动，调整窗口和首次展示直接到位。 */
+.has-indicator { position:relative; isolation:isolate; }
+.has-indicator > button { position:relative; z-index:1; }
+.selection-mark {
+  position:absolute; top:0; left:0; width:64px; z-index:0; transform-origin:left center;
+  pointer-events:none; border-radius:8px; transition:transform var(--change);
+}
+.selection-mark.still { transition:none; }
+.nav-fill { background:var(--mz-accent-tint); }
+.underline { background:var(--mz-brand); border-radius:2px; }
+.segment-fill { background:var(--mz-surface); border-radius:7px; box-shadow:0 1px 3px rgb(16 24 40 / .12); }
+.is-dark .period-switch .segment-fill { background:color-mix(in srgb,var(--mz-ink) 12%,transparent); }
+.module-tabs.has-indicator .module-tab.active::after { content:none; }
+.has-indicator > button:is(.is-active,.active) { background:transparent !important; box-shadow:none !important; }
+.has-indicator > button { transition:color var(--feedback); }
+.has-indicator > button:focus-visible { outline-offset:-2px; }
+.primary-nav span,.module-tab,.ai-tab,.budget-tab,.fin-tab,.case-tab { font-variant-numeric:tabular-nums; }
+body .module-tabs { scroll-padding-inline:6px; }
+body .module-tabs .module-tab { flex-shrink:0; }
+
+/* 表面沿原来的方向收回，关掉即停止拦截事件。支持离散过渡的浏览器保留退场帧。 */
+dialog.record-drawer,#financeModal .fin-modal { --rest:translateX(30px); }
+dialog.why-dialog,.modal-overlay .modal { --rest:translateY(8px) scale(.985); }
+@media (max-width:640px) {
+  dialog.record-drawer,#financeModal .fin-modal { --rest:translateY(24px); }
+  #financeModal { padding:0; }
+  #financeModal .fin-modal { border-radius:0; height:100dvh; max-width:100%; }
+}
+dialog:is(.record-drawer,.why-dialog), .modal-overlay, .quick-add-menu, .quick-add-scrim,
+.sidebar-scrim, dialog:is(.record-drawer,.why-dialog)::backdrop {
+  opacity:0; pointer-events:none; transition:opacity var(--feedback), transform var(--change);
+  transition:opacity var(--feedback),transform var(--change),display var(--dur-2) allow-discrete,overlay var(--dur-2) allow-discrete;
+}
+dialog:is(.record-drawer,.why-dialog),.modal-overlay :is(.modal,.fin-modal) { transform:var(--rest); }
+dialog:is(.record-drawer,.why-dialog)::backdrop,.modal-overlay { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.modal-overlay :is(.modal,.fin-modal) { opacity:1; transition:transform var(--change); }
+dialog:is(.record-drawer,.why-dialog)[open],.modal-overlay.active,
+.quick-add-menu:not([hidden]),.quick-add-scrim:not([hidden]),.sidebar-scrim.visible,
+dialog:is(.record-drawer,.why-dialog)[open]::backdrop {
+  opacity:1; pointer-events:auto; transition-duration:var(--dur-2),var(--dur-3),var(--dur-3),var(--dur-3);
+}
+dialog:is(.record-drawer,.why-dialog)[open],.modal-overlay.active :is(.modal,.fin-modal) { transform:none; }
+.modal-overlay.active :is(.modal,.fin-modal) { transition-duration:var(--dur-3); }
+body:has(dialog[open],.modal-overlay.active,.quick-add-menu.is-sheet:not([hidden]),.sidebar.open) { overflow:hidden; }
+html { scrollbar-gutter:stable; }
+:is(.modal-body,.why-body,.tools-panel,.quick-add-menu,.mz-month-panel) { overscroll-behavior:contain; }
+.quick-add-menu { --rest:translateY(-5px) scale(.977); transform:var(--rest); transform-origin:top left; max-height:calc(100dvh - 16px); overflow:auto; }
+.quick-add-menu.is-sheet { --rest:translateY(28px); transform-origin:center bottom; }
+.quick-add-menu:not([hidden]) { transform:none; }
+.quick-add-menu button,.tools-panel button,.row-more-panel button { transition:background-color var(--feedback),color var(--feedback); }
+.mz-month-panel { margin:0; inset:auto; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; }
+.mz-month-panel::backdrop { background:none; pointer-events:none; }
+.tools-panel,.row-more-panel { transform-origin:top right; max-height:calc(100dvh - 16px); overflow:auto; }
+:is(.workbench-tools,.row-more):not([open]) :is(.tools-panel,.row-more-panel) { display:none; }
+:is(.workbench-tools,.row-more)::details-content {
+  transition:content-visibility var(--dur-1) allow-discrete;
+}
+:is(.workbench-tools,.row-more) :is(.tools-panel,.row-more-panel) {
+  transition:opacity var(--feedback),transform var(--feedback);
+  transition:opacity var(--feedback),transform var(--feedback),display var(--dur-1) allow-discrete;
+  opacity:0; transform:translateY(-4px) scale(.982); pointer-events:none;
+}
+:is(.workbench-tools,.row-more)[open] :is(.tools-panel,.row-more-panel) {
+  opacity:1; transform:none; pointer-events:auto; transition-duration:var(--dur-2);
+}
+@starting-style {
+  dialog:is(.record-drawer,.why-dialog)[open],.modal-overlay.active,.quick-add-menu:not([hidden]),
+  .quick-add-scrim:not([hidden]),.sidebar-scrim.visible,dialog:is(.record-drawer,.why-dialog)[open]::backdrop { opacity:0; }
+  dialog:is(.record-drawer,.why-dialog)[open],.modal-overlay.active :is(.modal,.fin-modal),
+  .quick-add-menu:not([hidden]) { transform:var(--rest); }
+  :is(.workbench-tools,.row-more)[open] :is(.tools-panel,.row-more-panel) { opacity:0; transform:translateY(-4px) scale(.982); }
+}
+
+/* 结果与校验提示。输入时不动画整行，长提示随屏幕换行。 */
+.toast-container { max-width:calc(100vw - 24px); width:max-content; z-index:1300; }
+.toast-container .toast,dialog .toast { pointer-events:none; overflow-wrap:anywhere; }
+dialog .toast { position:absolute; z-index:5; top:54px; left:12px; right:12px; max-width:none; justify-content:center; }
+#confirmModal { z-index:1200; }
+@media(max-width:640px) {
+  body .toast-container { top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .record-drawer .form-footer,#financeModal .form-footer { padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+}
+.fin-chip::before { content:'✓'; width:1em; opacity:0; scale:.7; transition:opacity var(--feedback),scale var(--change); }
+.fin-chip.done::before { opacity:1; scale:1; }
+.step-icon svg,.card-status,.toast-icon { transform-origin:center; }
+:is(.project-card,.timeline-step)[role=button] { cursor:pointer; }
+input[type=checkbox] { accent-color:var(--mz-brand); }
+#stationChart { touch-action:pan-y; cursor:grab; }
+#stationChart:active { cursor:grabbing; }
+:is(#stationChart,#shareChart,.charts-grid canvas) { transition:none; }
+.data-load-banner .btn { margin:4px 0 4px 8px; }
+:where(.data-load-banner,.save-status) { font-variant-numeric:tabular-nums; }
+
+@media (prefers-reduced-motion:reduce),print {
+  *,*::before,*::after,dialog::backdrop {
+    transition:none !important; animation:none !important; scroll-behavior:auto !important;
+  }
+  details::details-content { transition:none !important; }
+  body :is(.btn,.fin-btn,.auth-btn,.quick-add-trigger):active,body :is(.case-card,.assess-year-card,.assess-manager-card):hover { transform:none !important; }
+}
+
+/* 切换期间、等待数据、趋势缺月时保持同一阅读基线。 */
+#page-dashboard > .stats-grid .stat-value { width:100%; min-width:0; min-height:1.08em; font-variant-numeric:tabular-nums; }
+#page-dashboard > .stats-grid .stat-desc { min-height:1.6em; }
+#page-dashboard > .stats-grid .mz-spark-cap { min-height:1.4em; }
+#page-dashboard > .stats-grid .empty-spark { display:flex; align-items:center; font:400 12px/1.4 var(--font-sans); color:var(--mz-ink-3); }
+#page-dashboard > .stats-grid .mz-delta { align-self:flex-start; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+html:is([data-data-load=loading],[data-data-load=failed]) #page-dashboard > .stats-grid .stat-value { margin-bottom:29px; }
+#page-dashboard .period-heading #overviewRange { line-height:1.5; }
+.table-wrap { scroll-margin-block-start:calc(var(--topbar-h) + 12px); }
+@media(max-width:640px) {
+  #page-dashboard .period-heading #overviewRange { min-height:3em; white-space:pre-line; word-break:keep-all; }
+  #page-dashboard > .stats-grid .stat-desc { min-height:3.2em; }
+  #page-dashboard > .stats-grid .mz-delta { white-space:normal; line-height:1.55; }
+  #page-dashboard > .stats-grid .stat-label { font-size:12px; gap:5px; }
+}
+@media(max-width:359px) {
+  body #page-dashboard > .stats-grid .stat-card { padding-inline:10px; }
+  #page-dashboard .period-switch button { padding:0 9px; }
+  #page-dashboard .mz-month-btn { padding:0 8px; gap:4px; }
+}
+
+/* 弹层始终高于手机底栏，确认高于编辑，提示不截获点击。 */
+.modal-overlay { z-index:1150; }
+.modal-overlay:not(.active) * { pointer-events:none !important; }
+#financeModal .form-footer { position:sticky; bottom:0; z-index:2; background:var(--mz-raised); }
+.tools-panel { right:12px; left:auto; }
+#monthlyReportModal fieldset { transition:opacity var(--feedback); }
+#monthlyReportModal fieldset:disabled > label { opacity:.55; }
+#monthlyReportModal fieldset:disabled .field-help { color:var(--mz-ink-2); }
+.export-options input { inline-size:16px; block-size:16px; }
+.station-gestures { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-bottom:12px; font-size:12px; color:var(--mz-ink-3); }
+.station-gestures:has([hidden]) { display:none; }
+#stationRange { font-variant-numeric:tabular-nums; }
+#stationChart { user-select:none; }
+.summary-bar span, .timeline-line-active { transform-origin:left center; }
+body .project-card .card-status {
+  display:grid; place-items:center; width:15px; height:15px; margin-top:2px; background:transparent;
+  border:1.5px solid var(--mz-line-strong); border-radius:50%; color:var(--mz-on-brand);
+}
+body .project-card.done .card-status { background:var(--mz-brand); border-color:transparent; }
+body .project-card.done .card-status::before { content:'✓'; font:600 11px/1 var(--font-sans); }
+body .project-card.done .project-card-title { text-decoration:none; }
+body .project-card:focus-visible, body .timeline-step:focus-visible { outline-offset:-2px; }
+body .kanban-summary :is(.summary-title,.summary-label) { letter-spacing:normal; }
+body .kanban-summary .summary-title { font-size:14px; }
+@media(max-width:900px){
+  body #stationKanbanSummary { grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:6px; }
+  body #stationKanbanSummary .summary-metrics { grid-template-columns:1.3fr 1fr; gap:6px; }
+  body #stationKanbanSummary :is(.summary-metric,.kanban-summary-card) { padding:10px 7px; min-width:0; gap:5px; }
+  body #stationKanbanSummary .summary-value { font-size:18px; }
+  body #stationKanbanSummary .summary-title { font-size:13px; }
+  body #stationKanbanSummary .summary-label { font-size:12px; }
+}
+@media (max-width:640px){
+  body .save-status:not([data-status=snapshot])>span:first-child { gap:5px; font-size:11px; line-height:1.4; }
+  body .save-status time { display:none; }
+  body .save-status:is([data-status=error],[data-status=local],[data-status=cache],[data-status=syncing]) { max-width:130px; white-space:normal; }
+  .workflow-fold .card-body { padding-inline:12px; }
+}
+@media (max-width:360px) {
+  body #stationKanbanSummary { grid-template-columns:1fr; }
+  .topbar .page-title { font-size:14px; }
+  body .save-status:is([data-status=error],[data-status=local],[data-status=cache],[data-status=syncing]) { max-width:102px; }
+}
