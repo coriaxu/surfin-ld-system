@@ -1222,6 +1222,14 @@
       "type": "regular",
       "amount": 748.84,
       "desc": "ChatGPT pro"
+    },
+    {
+      "id": "jz0ogftw",
+      "date": "2026-12-08",
+      "month": "2026-12",
+      "type": "regular",
+      "amount": 700,
+      "desc": "Gemini 100 刀"
     }
   ],
   "aiStations": [
