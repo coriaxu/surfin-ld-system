@@ -1214,6 +1214,14 @@
       "type": "regular",
       "amount": 150,
       "desc": "Gemini 订阅费用"
+    },
+    {
+      "id": "y1zjuqr3",
+      "date": "2026-12-15",
+      "month": "2026-12",
+      "type": "regular",
+      "amount": 748.84,
+      "desc": "ChatGPT pro"
     }
   ],
   "aiStations": [
