@@ -1240,6 +1240,14 @@
       "type": "regular",
       "amount": 700,
       "desc": "Gemini 100 刀"
+    },
+    {
+      "id": "eq2kxtnd",
+      "date": "2026-12-17",
+      "month": "2026-12",
+      "type": "regular",
+      "amount": 157.5,
+      "desc": "咖啡开小灶（暂未报销）"
     }
   ],
   "aiStations": [
