@@ -1059,6 +1059,16 @@
       "people": 3,
       "duration": 3,
       "note": ""
+    },
+    {
+      "id": "7g0e8n4k",
+      "date": "2026-12-17",
+      "course": "6.3Astra 详解",
+      "project": "咖啡开小灶",
+      "lecturer": "徐浩",
+      "people": 4,
+      "duration": 2,
+      "note": ""
     }
   ],
   "budgets": [],
