@@ -1079,6 +1079,16 @@
       "people": 3,
       "duration": 1,
       "note": ""
+    },
+    {
+      "id": "e7x8pan4",
+      "date": "2026-12-22",
+      "course": "6.3 Astra 详解（第一期老学员专场）",
+      "project": "咖啡开小灶",
+      "lecturer": "徐浩",
+      "people": 3,
+      "duration": 1.5,
+      "note": ""
     }
   ],
   "budgets": [],
