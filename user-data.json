@@ -1089,6 +1089,16 @@
       "people": 3,
       "duration": 1.5,
       "note": ""
+    },
+    {
+      "id": "vf3wdkh6",
+      "date": "2026-12-24",
+      "course": "6.3 Astra 详解（常规场补课）",
+      "project": "咖啡开小灶",
+      "lecturer": "徐浩",
+      "people": 1,
+      "duration": 1,
+      "note": "宁奕然，12 月 17 日请假，12 月 24 日单独补课。"
     }
   ],
   "budgets": [],
